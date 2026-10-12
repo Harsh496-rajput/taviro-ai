@@ -1,0 +1,2469 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import ReactMarkdown from "react-markdown";
+
+import remarkGfm from "remark-gfm";
+
+import { supabase } from "../supabaseClient";
+
+import AuthPage from "./AuthPage";
+
+import "./App.css";
+
+
+
+const API_URL = "http://localhost:3001/api/chat";
+
+const THEME_KEY = "taviro-theme";
+
+const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+
+const MAX_COMPRESSED_IMAGE_BYTES = 3 * 1024 * 1024;
+
+
+
+const newChat = () => ({
+
+  id: crypto.randomUUID(),
+
+  title: "New chat",
+
+  messages: [],
+
+  updatedAt: Date.now(),
+
+});
+
+
+
+function loadChats(key) {
+
+  try {
+
+    const data = JSON.parse(localStorage.getItem(key) || "[]");
+
+    if (!Array.isArray(data)) return [];
+
+    return data.filter(
+
+      (chat) => chat && chat.id && Array.isArray(chat.messages)
+
+    );
+
+  } catch {
+
+    return [];
+
+  }
+
+}
+
+
+
+async function copyToClipboard(text) {
+
+  try {
+
+    if (navigator.clipboard && window.isSecureContext) {
+
+      await navigator.clipboard.writeText(String(text ?? ""));
+
+      return true;
+
+    }
+
+  } catch {}
+
+
+
+  try {
+
+    const textarea = document.createElement("textarea");
+
+    textarea.value = String(text ?? "");
+
+    textarea.style.position = "fixed";
+
+    textarea.style.opacity = "0";
+
+    document.body.appendChild(textarea);
+
+    textarea.select();
+
+    const copied = document.execCommand("copy");
+
+    textarea.remove();
+
+    return copied;
+
+  } catch {
+
+    return false;
+
+  }
+
+}
+
+
+
+function CopyButton({ text, label = "Copy text", className = "" }) {
+
+  const [copied, setCopied] = useState(false);
+
+  const timerRef = useRef(null);
+
+
+
+  useEffect(
+
+    () => () => {
+
+      if (timerRef.current) clearTimeout(timerRef.current);
+
+    },
+
+    []
+
+  );
+
+
+
+  async function handleCopy() {
+
+    const success = await copyToClipboard(text);
+
+
+
+    if (!success) {
+
+      window.alert("Copy nahi ho paya. Text select karke copy karo.");
+
+      return;
+
+    }
+
+
+
+    setCopied(true);
+
+    if (timerRef.current) clearTimeout(timerRef.current);
+
+    timerRef.current = setTimeout(() => setCopied(false), 1800);
+
+  }
+
+
+
+  return (
+
+    <button
+
+      type="button"
+
+      className={`taviro-copy-button ${className}`}
+
+      onClick={handleCopy}
+
+      title={copied ? "Copied!" : label}
+
+      aria-label={copied ? "Copied to clipboard" : label}
+
+    >
+
+      <span aria-hidden="true">{copied ? "✓" : "▢"}</span>{" "}
+
+      {copied ? "Copied!" : label}
+
+    </button>
+
+  );
+
+}
+
+
+
+function MarkdownCodeBlock({ children }) {
+
+  const codeElement = children?.props;
+
+  const codeText = Array.isArray(codeElement?.children)
+
+    ? codeElement.children.join("")
+
+    : String(codeElement?.children ?? "");
+
+
+
+  const language =
+
+    codeElement?.className?.match(/language-([\w+-]+)/)?.[1] || "code";
+
+
+
+  return (
+
+    <div className="taviro-code-block">
+
+      <div className="taviro-code-header">
+
+        <span>{language}</span>
+
+        <CopyButton
+
+          text={codeText}
+
+          label="Copy code"
+
+          className="taviro-code-copy"
+
+        />
+
+      </div>
+
+      <pre>
+
+        <code className={codeElement?.className || ""}>
+
+          {codeElement?.children}
+
+        </code>
+
+      </pre>
+
+    </div>
+
+  );
+
+}
+
+
+
+function MessageMarkdown({ content }) {
+
+  return (
+
+    <div className="taviro-markdown">
+
+      <ReactMarkdown
+
+        remarkPlugins={[remarkGfm]}
+
+        components={{
+
+          blockquote: ({ children }) => (
+
+            <blockquote className="taviro-quote">{children}</blockquote>
+
+          ),
+
+          a: ({ href, children }) => (
+
+            <a href={href} target="_blank" rel="noreferrer">
+
+              {children}
+
+            </a>
+
+          ),
+
+          table: ({ children }) => (
+
+            <div className="taviro-table-wrap">
+
+              <table>{children}</table>
+
+            </div>
+
+          ),
+
+          hr: () => <hr />,
+
+          pre: ({ children }) => (
+
+            <MarkdownCodeBlock>{children}</MarkdownCodeBlock>
+
+          ),
+
+          code: ({ className, children, ...props }) =>
+
+            className ? (
+
+              <code className={className} {...props}>
+
+                {children}
+
+              </code>
+
+            ) : (
+
+              <code className="taviro-inline-code" {...props}>
+
+                {children}
+
+              </code>
+
+            ),
+
+        }}
+
+      >
+
+        {content || ""}
+
+      </ReactMarkdown>
+
+    </div>
+
+  );
+
+}
+
+
+
+async function prepareImage(file) {
+
+  if (!file || !file.type.startsWith("image/")) {
+
+    throw new Error("Please select an image file.");
+
+  }
+
+
+
+  if (file.size > MAX_IMAGE_BYTES) {
+
+    throw new Error(
+
+      "Original image 15 MB se chhoti honi chahiye. Please smaller image choose karo."
+
+    );
+
+  }
+
+
+
+  const sourceUrl = URL.createObjectURL(file);
+
+
+
+  try {
+
+    const image = new Image();
+
+    image.src = sourceUrl;
+
+
+
+    await new Promise((resolve, reject) => {
+
+      image.onload = resolve;
+
+      image.onerror = () => reject(new Error("Image open nahi ho paayi."));
+
+    });
+
+
+
+    let maxDimension = 1024;
+
+    let quality = 0.68;
+
+    let dataUrl = "";
+
+
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+
+      const scale = Math.min(
+
+        1,
+
+        maxDimension / Math.max(image.naturalWidth, image.naturalHeight)
+
+      );
+
+
+
+      const canvas = document.createElement("canvas");
+
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+
+
+      const context = canvas.getContext("2d");
+
+      if (!context) throw new Error("Image process nahi ho paayi.");
+
+
+
+      context.fillStyle = "#ffffff";
+
+      context.fillRect(0, 0, canvas.width, canvas.height);
+
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+
+
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+
+
+
+      const base64Length = dataUrl.length - dataUrl.indexOf(",") - 1;
+
+      const approximateBytes = Math.floor((base64Length * 3) / 4);
+
+
+
+      if (approximateBytes <= MAX_COMPRESSED_IMAGE_BYTES) break;
+
+
+
+      maxDimension = Math.max(480, Math.round(maxDimension * 0.8));
+
+      quality = Math.max(0.42, quality - 0.08);
+
+    }
+
+
+
+    const finalBytes = Math.floor(
+
+      ((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4
+
+    );
+
+
+
+    if (!dataUrl || finalBytes > MAX_COMPRESSED_IMAGE_BYTES) {
+
+      throw new Error(
+
+        "Image compress nahi ho paayi. Please smaller image choose karo."
+
+      );
+
+    }
+
+
+
+    return dataUrl;
+
+  } finally {
+
+    URL.revokeObjectURL(sourceUrl);
+
+  }
+
+}
+
+
+
+function TaviroLogo({ className = "" }) {
+  return (
+    <svg
+      className={`taviro-custom-logo ${className}`}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      role="img"
+      aria-label="Taviro logo"
+    >
+      <defs>
+        <linearGradient
+          id="taviroNeonPurple"
+          x1="5"
+          y1="4"
+          x2="43"
+          y2="44"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stopColor="#E7B5FF" />
+          <stop offset="45%" stopColor="#A855F7" />
+          <stop offset="100%" stopColor="#5425F5" />
+        </linearGradient>
+        <filter id="taviroGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="1.2" />
+        </filter>
+      </defs>
+
+      {/* Black rounded-square background */}
+      <rect width="48" height="48" rx="13" fill="#000000" />
+
+      {/* Neon purple T */}
+      <path
+        d="M9 10H39L34 18H28L23 39H15L20 18H5L9 10Z"
+        fill="url(#taviroNeonPurple)"
+      />
+
+      {/* Orbit glow */}
+      <path
+        d="M8 27C15 34 29 31 40 20C35 34 19 40 8 33C5 31 5 29 8 27Z"
+        fill="#A855F7"
+        opacity="0.35"
+        filter="url(#taviroGlow)"
+      />
+
+      {/* Orbit swoosh */}
+      <path
+        d="M8 27C15 34 29 31 40 20C35 34 19 40 8 33C5 31 5 29 8 27Z"
+        fill="url(#taviroNeonPurple)"
+      />
+
+      {/* Sparkle */}
+      <path
+        d="M37 6L39 10L43 12L39 14L37 18L35 14L31 12L35 10L37 6Z"
+        fill="#E9C7FF"
+      />
+    </svg>
+  );
+}
+
+export default function App() {
+
+  const [session, setSession] = useState(null);
+
+  const [authReady, setAuthReady] = useState(false);
+
+  const [chats, setChats] = useState([]);
+
+  const [activeId, setActiveId] = useState(null);
+
+  const [input, setInput] = useState("");
+
+  const [loading, setLoading] = useState(false);
+
+  const [error, setError] = useState("");
+
+
+
+  const [profileOpen, setProfileOpen] = useState(false);
+
+  const [displayName, setDisplayName] = useState("");
+
+  const [profileSaving, setProfileSaving] = useState(false);
+
+  const [profileMessage, setProfileMessage] = useState("");
+
+
+
+  const [theme, setTheme] = useState(
+
+    () => localStorage.getItem(THEME_KEY) || "light"
+
+  );
+
+
+
+  const [selectedImage, setSelectedImage] = useState(null);
+
+  const [imageBusy, setImageBusy] = useState(false);
+
+
+
+  // Voice assistant state
+
+  const [isListening, setIsListening] = useState(false);
+
+  const [speakingId, setSpeakingId] = useState(null);
+
+  const [voiceLanguage, setVoiceLanguage] = useState("hi-IN");
+
+
+
+  const recognitionRef = useRef(null);
+
+  const finalTranscriptRef = useRef("");
+
+  const inputBeforeListeningRef = useRef("");
+
+  const speakingRef = useRef(null);
+
+
+
+  const viewportRef = useRef(null);
+
+  const requestRef = useRef(0);
+
+  const inputRef = useRef(null);
+
+  const galleryInputRef = useRef(null);
+
+  const cameraInputRef = useRef(null);
+
+
+
+  const user = session?.user;
+
+
+
+  const accountName =
+
+    user?.user_metadata?.display_name ||
+
+    user?.user_metadata?.full_name ||
+
+    user?.email?.split("@")[0] ||
+
+    "Taviro User";
+
+
+
+  const storageKey = user?.id ? `taviro-chats-v1-${user.id}` : null;
+
+  const activeChat = chats.find((chat) => chat.id === activeId);
+
+  const messages = activeChat?.messages || [];
+
+
+
+  useEffect(() => {
+
+    setDisplayName(accountName);
+
+  }, [accountName]);
+
+
+
+  // Authentication
+
+  useEffect(() => {
+
+    let mounted = true;
+
+
+
+    supabase.auth
+
+      .getSession()
+
+      .then(({ data }) => {
+
+        if (mounted) {
+
+          setSession(data?.session || null);
+
+          setAuthReady(true);
+
+        }
+
+      })
+
+      .catch(() => {
+
+        if (mounted) setAuthReady(true);
+
+      });
+
+
+
+    const { data } = supabase.auth.onAuthStateChange(
+
+      (_event, nextSession) => {
+
+        setSession(nextSession || null);
+
+        setAuthReady(true);
+
+      }
+
+    );
+
+
+
+    return () => {
+
+      mounted = false;
+
+      data.subscription.unsubscribe();
+
+    };
+
+  }, []);
+
+
+
+  // Load the signed-in user's chat history
+
+  useEffect(() => {
+
+    if (!storageKey) {
+
+      setChats([]);
+
+      setActiveId(null);
+
+      return;
+
+    }
+
+
+
+    let saved = loadChats(storageKey);
+
+    if (!saved.length) saved = [newChat()];
+
+
+
+    setChats(saved);
+
+    setActiveId(saved[0].id);
+
+    setInput("");
+
+    setSelectedImage(null);
+
+    setError("");
+
+  }, [storageKey]);
+
+
+
+  // Save chat history
+
+  useEffect(() => {
+
+    if (!storageKey || !chats.length) return;
+
+
+
+    try {
+
+      localStorage.setItem(storageKey, JSON.stringify(chats));
+
+    } catch {
+
+      setError(
+
+        "Chat history save nahi ho paayi. Browser storage full hai; purane chats delete karke try karo."
+
+      );
+
+    }
+
+  }, [chats, storageKey]);
+
+
+
+  useEffect(() => {
+
+    localStorage.setItem(THEME_KEY, theme);
+
+  }, [theme]);
+
+
+
+  useEffect(() => {
+
+    if (viewportRef.current) {
+
+      viewportRef.current.scrollTop = viewportRef.current.scrollHeight;
+
+    }
+
+  }, [messages.length, activeId, loading]);
+
+
+
+  // Stop voice features when the app unmounts
+
+  useEffect(() => {
+
+    return () => {
+
+      recognitionRef.current?.stop();
+
+      window.speechSynthesis?.cancel();
+
+    };
+
+  }, []);
+
+
+
+  const updateChat = useCallback((id, updater) => {
+
+    setChats((previous) =>
+
+      previous
+
+        .map((chat) => {
+
+          if (chat.id !== id) return chat;
+
+
+
+          const updated =
+
+            typeof updater === "function" ? updater(chat) : updater;
+
+
+
+          return { ...updated, updatedAt: Date.now() };
+
+        })
+
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+
+    );
+
+  }, []);
+
+
+
+  function createChat() {
+
+    requestRef.current += 1;
+
+
+
+    const chat = newChat();
+
+    setChats((previous) => [chat, ...previous]);
+
+    setActiveId(chat.id);
+
+    setInput("");
+
+    setSelectedImage(null);
+
+    setError("");
+
+    setLoading(false);
+
+    inputRef.current?.focus();
+
+  }
+
+
+
+  function openChat(id) {
+
+    requestRef.current += 1;
+
+    setActiveId(id);
+
+    setInput("");
+
+    setSelectedImage(null);
+
+    setError("");
+
+    setLoading(false);
+
+  }
+
+
+
+  function removeChat(event, id) {
+
+    event.stopPropagation();
+
+    requestRef.current += 1;
+
+
+
+    setChats((previous) => {
+
+      const remaining = previous.filter((chat) => chat.id !== id);
+
+
+
+      if (remaining.length) {
+
+        if (activeId === id) setActiveId(remaining[0].id);
+
+        return remaining;
+
+      }
+
+
+
+      const fresh = newChat();
+
+      setActiveId(fresh.id);
+
+      return [fresh];
+
+    });
+
+
+
+    setLoading(false);
+
+    setError("");
+
+  }
+
+
+
+  // Voice input: convert speech to text
+
+  function startVoiceInput() {
+
+    const SpeechRecognition =
+
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+
+
+
+    if (!SpeechRecognition) {
+
+      setError(
+
+        "Voice input tumhare browser mein supported nahi hai. Latest Google Chrome try karo."
+
+      );
+
+      return;
+
+    }
+
+
+
+    if (isListening) {
+
+      recognitionRef.current?.stop();
+
+      setIsListening(false);
+
+      return;
+
+    }
+
+
+
+    // Stop any currently spoken answer
+
+    window.speechSynthesis?.cancel();
+
+    setSpeakingId(null);
+
+    speakingRef.current = null;
+
+
+
+    const recognition = new SpeechRecognition();
+
+    recognition.lang = voiceLanguage;
+
+    recognition.continuous = true;
+
+    recognition.interimResults = true;
+
+
+
+    finalTranscriptRef.current = "";
+
+    inputBeforeListeningRef.current = input.trim();
+
+
+
+    recognition.onstart = () => {
+
+      setIsListening(true);
+
+      setError("");
+
+    };
+
+
+
+    recognition.onresult = (event) => {
+
+      let interimTranscript = "";
+
+
+
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+
+        const transcript = event.results[i][0].transcript;
+
+
+
+        if (event.results[i].isFinal) {
+
+          finalTranscriptRef.current += `${transcript} `;
+
+        } else {
+
+          interimTranscript += transcript;
+
+        }
+
+      }
+
+
+
+      const combined = [
+
+        inputBeforeListeningRef.current,
+
+        finalTranscriptRef.current.trim(),
+
+        interimTranscript.trim(),
+
+      ]
+
+        .filter(Boolean)
+
+        .join(" ");
+
+
+
+      setInput(combined);
+
+    };
+
+
+
+    recognition.onerror = (event) => {
+
+      if (event.error === "not-allowed") {
+
+        setError(
+
+          "Microphone permission blocked hai. Browser address bar se microphone allow karo."
+
+        );
+
+      } else if (event.error !== "no-speech" && event.error !== "aborted") {
+
+        setError(`Voice input error: ${event.error}`);
+
+      }
+
+
+
+      setIsListening(false);
+
+    };
+
+
+
+    recognition.onend = () => {
+
+      setIsListening(false);
+
+      recognitionRef.current = null;
+
+      inputRef.current?.focus();
+
+    };
+
+
+
+    recognitionRef.current = recognition;
+
+
+
+    try {
+
+      recognition.start();
+
+    } catch {
+
+      setIsListening(false);
+
+      setError("Microphone start nahi hua. Dobara try karo.");
+
+    }
+
+  }
+
+
+
+  // Read an assistant answer aloud
+
+  function speakReply(message) {
+
+    if (!("speechSynthesis" in window)) {
+
+      setError("Voice playback tumhare browser mein supported nahi hai.");
+
+      return;
+
+    }
+
+
+
+    if (speakingRef.current === message.id) {
+
+      window.speechSynthesis.cancel();
+
+      speakingRef.current = null;
+
+      setSpeakingId(null);
+
+      return;
+
+    }
+
+
+
+    window.speechSynthesis.cancel();
+
+
+
+    const utterance = new SpeechSynthesisUtterance(message.content);
+
+    const containsHindi = /[\u0900-\u097F]/.test(message.content);
+
+
+
+    utterance.lang = containsHindi ? "hi-IN" : voiceLanguage;
+
+    utterance.rate = 1;
+
+    utterance.pitch = 1;
+
+
+
+    const voices = window.speechSynthesis.getVoices();
+
+    const preferredVoice = voices.find((voice) =>
+
+      voice.lang.toLowerCase().startsWith(
+
+        containsHindi ? "hi" : voiceLanguage.toLowerCase().split("-")[0]
+
+      )
+
+    );
+
+
+
+    if (preferredVoice) utterance.voice = preferredVoice;
+
+
+
+    utterance.onstart = () => {
+
+      speakingRef.current = message.id;
+
+      setSpeakingId(message.id);
+
+    };
+
+
+
+    utterance.onend = () => {
+
+      speakingRef.current = null;
+
+      setSpeakingId(null);
+
+    };
+
+
+
+    utterance.onerror = () => {
+
+      speakingRef.current = null;
+
+      setSpeakingId(null);
+
+    };
+
+
+
+    window.speechSynthesis.speak(utterance);
+
+  }
+
+
+
+  async function chooseImage(event) {
+
+    const file = event.target.files?.[0];
+
+    event.target.value = "";
+
+    if (!file) return;
+
+
+
+    setImageBusy(true);
+
+    setError("");
+
+
+
+    try {
+
+      const dataUrl = await prepareImage(file);
+
+      setSelectedImage({
+
+        dataUrl,
+
+        name: file.name || "Photo",
+
+      });
+
+    } catch (err) {
+
+      setError(err.message || "Image load nahi ho paayi.");
+
+    } finally {
+
+      setImageBusy(false);
+
+    }
+
+  }
+
+
+
+  async function sendMessage(event) {
+
+    event?.preventDefault();
+
+
+
+    const text = input.trim();
+
+    const imageToSend = selectedImage;
+
+    const chatId = activeId;
+
+
+
+    if (
+
+      (!text && !imageToSend) ||
+
+      loading ||
+
+      imageBusy ||
+
+      !chatId
+
+    ) {
+
+      return;
+
+    }
+
+
+
+    // Stop recording before sending
+
+    if (recognitionRef.current) {
+
+      recognitionRef.current.stop();
+
+      recognitionRef.current = null;
+
+      setIsListening(false);
+
+    }
+
+
+
+    const requestId = ++requestRef.current;
+
+    const current = chats.find((chat) => chat.id === chatId);
+
+    if (!current) return;
+
+
+
+    const previousMessages = current.messages;
+
+
+
+    const userMessage = {
+
+      id: crypto.randomUUID(),
+
+      role: "user",
+
+      content: text || "Please describe this image.",
+
+      ...(imageToSend ? { imagePreview: imageToSend.dataUrl } : {}),
+
+    };
+
+
+
+    setInput("");
+
+    setSelectedImage(null);
+
+    setError("");
+
+    setLoading(true);
+
+
+
+    updateChat(chatId, (chat) => ({
+
+      ...chat,
+
+      title:
+
+        chat.messages.length === 0
+
+          ? (text || "Image question").slice(0, 35)
+
+          : chat.title,
+
+      messages: [...chat.messages, userMessage],
+
+    }));
+
+
+
+    try {
+
+      const response = await fetch(API_URL, {
+
+        method: "POST",
+
+        headers: { "Content-Type": "application/json" },
+
+        body: JSON.stringify({
+
+          message:
+
+            text || "Please describe this image and help me understand it.",
+
+          image: imageToSend?.dataUrl || null,
+
+          history: previousMessages.map(({ role, content }) => ({
+
+            role,
+
+            content,
+
+          })),
+
+        }),
+
+      });
+
+
+
+      let data;
+
+
+
+      try {
+
+        data = await response.json();
+
+      } catch {
+
+        throw new Error("Server ka response valid JSON nahi hai.");
+
+      }
+
+
+
+      if (!response.ok) {
+
+        throw new Error(data.error || `Server error ${response.status}`);
+
+      }
+
+
+
+      const reply = data.reply ?? data.message;
+
+
+
+      if (typeof reply !== "string" || !reply.trim()) {
+
+        throw new Error("AI ka reply empty hai. Backend/model check karo.");
+
+      }
+
+
+
+      if (requestId !== requestRef.current) return;
+
+
+
+      updateChat(chatId, (chat) => ({
+
+        ...chat,
+
+        messages: [
+
+          ...chat.messages,
+
+          {
+
+            id: crypto.randomUUID(),
+
+            role: "assistant",
+
+            content: reply,
+
+          },
+
+        ],
+
+      }));
+
+    } catch (err) {
+
+      if (requestId === requestRef.current) {
+
+        setError(
+
+          err.message ||
+
+            "AI server se connect nahi ho pa raha. Port 3001 check karo."
+
+        );
+
+      }
+
+    } finally {
+
+      if (requestId === requestRef.current) setLoading(false);
+
+    }
+
+  }
+
+
+
+  async function saveProfile(event) {
+
+    event.preventDefault();
+
+    setProfileSaving(true);
+
+    setProfileMessage("");
+
+
+
+    const name = displayName.trim();
+
+
+
+    if (!name) {
+
+      setProfileMessage("Please enter your name.");
+
+      setProfileSaving(false);
+
+      return;
+
+    }
+
+
+
+    try {
+
+      const { data, error: updateError } = await supabase.auth.updateUser({
+
+        data: { display_name: name },
+
+      });
+
+
+
+      if (updateError) {
+
+        setProfileMessage(updateError.message);
+
+      } else {
+
+        if (data?.user) {
+
+          setSession((current) =>
+
+            current ? { ...current, user: data.user } : current
+
+          );
+
+        }
+
+
+
+        setProfileMessage("Profile updated successfully!");
+
+      }
+
+    } catch {
+
+      setProfileMessage("Profile update nahi ho paya. Please try again.");
+
+    } finally {
+
+      setProfileSaving(false);
+
+    }
+
+  }
+
+
+
+  async function signOut() {
+
+    window.speechSynthesis?.cancel();
+
+    recognitionRef.current?.stop();
+
+
+
+    const { error: signOutError } = await supabase.auth.signOut();
+
+
+
+    if (signOutError) setError(signOutError.message);
+
+  }
+
+
+
+  if (!authReady) {
+
+    return <div className="boot-screen">Taviro is loading...</div>;
+
+  }
+
+
+
+  if (!session) return <AuthPage />;
+
+
+
+  const suggestions = [
+
+    "Explain cloud computing simply",
+
+    "Create a beginner DSA study plan",
+
+    "Write a Python program",
+
+    "Help improve my project",
+
+  ];
+
+
+
+  return (
+
+    <div className={`app-shell theme-${theme}`}>
+
+      <aside className="sidebar">
+
+        <div className="sidebar-brand">
+
+          <TaviroLogo className="brand-mark" />
+
+          <strong>Taviro</strong>
+
+        </div>
+
+
+
+        <button className="new-chat-button" onClick={createChat}>
+
+          <span aria-hidden="true">＋</span> New chat
+
+        </button>
+
+
+
+        <p className="history-heading">YOUR CHATS</p>
+
+
+
+        <div className="history-list">
+
+          {chats.map((chat) => (
+
+            <div
+
+              key={chat.id}
+
+              className={`history-item ${
+
+                activeId === chat.id ? "history-item-active" : ""
+
+              }`}
+
+            >
+
+              <button
+
+                type="button"
+
+                className="history-select"
+
+                onClick={() => openChat(chat.id)}
+
+                title={chat.title}
+
+              >
+
+                <span className="history-title">{chat.title}</span>
+
+              </button>
+
+
+
+              <button
+
+                type="button"
+
+                className="history-delete"
+
+                title="Delete chat"
+
+                aria-label={`Delete ${chat.title}`}
+
+                onClick={(event) => removeChat(event, chat.id)}
+
+              >
+
+                ×
+
+              </button>
+
+            </div>
+
+          ))}
+
+        </div>
+
+
+
+        <div className="sidebar-bottom">
+
+          <button
+
+            type="button"
+
+            className="theme-toggle"
+
+            onClick={() => {
+
+              setProfileMessage("");
+
+              setProfileOpen(true);
+
+            }}
+
+          >
+
+            👤 My Profile
+
+          </button>
+
+
+
+          <button
+
+            className="theme-toggle"
+
+            onClick={() =>
+
+              setTheme((current) => (current === "light" ? "dark" : "light"))
+
+            }
+
+          >
+
+            {theme === "light" ? "☾ Dark mode" : "☀ Light mode"}
+
+          </button>
+
+
+
+          <div className="account-info">
+
+            <span className="avatar">
+
+              {(user?.email || "U")[0].toUpperCase()}
+
+            </span>
+
+            <span className="account-email" title={user?.email || ""}>
+
+              {user?.email || "Signed in"}
+
+            </span>
+
+          </div>
+
+
+
+          <button className="theme-toggle" onClick={signOut}>
+
+            Sign out
+
+          </button>
+
+        </div>
+
+      </aside>
+
+
+
+      <main className="main-panel">
+
+        <header className="topbar">
+
+          <div className="topbar-brand">
+
+            <TaviroLogo className="brand-mark topbar-mark" />
+
+            <strong>Taviro</strong>
+
+          </div>
+
+
+
+          <span className="status-label">
+
+            <span className="status-dot" /> AI Assistant
+
+          </span>
+
+        </header>
+
+
+
+        <section className="chat-stage">
+
+          <div className="messages-viewport" ref={viewportRef}>
+
+            {messages.length === 0 ? (
+
+              <div className="welcome-screen">
+
+                <div className="welcome-icon">✦</div>
+
+                <p className="welcome-eyebrow">YOUR AI COMPANION</p>
+
+                <h1>What can I help with?</h1>
+
+                <p className="welcome-description">
+
+                  Ask a question, explore an idea, or create something amazing.
+
+                </p>
+
+
+
+                <div className="suggestion-grid">
+
+                  {suggestions.map((prompt) => (
+
+                    <button
+
+                      type="button"
+
+                      className="suggestion-card"
+
+                      key={prompt}
+
+                      onClick={() => {
+
+                        setInput(prompt);
+
+                        inputRef.current?.focus();
+
+                      }}
+
+                    >
+
+                      <span>{prompt}</span>
+
+                      <span aria-hidden="true">↗</span>
+
+                    </button>
+
+                  ))}
+
+                </div>
+
+              </div>
+
+            ) : (
+
+              <div className="message-list">
+
+                {messages.map((message) => (
+
+                  <article
+
+                    key={message.id}
+
+                    className={`message-row message-${message.role}`}
+
+                  >
+
+                    <div className="message-avatar">
+
+                      {message.role === "assistant" ? "T." : "You"}
+
+                    </div>
+
+
+
+                    <div className="message-body">
+
+                      <div className="message-heading">
+
+                        <strong className="message-author">
+
+                          {message.role === "assistant" ? "Taviro" : "You"}
+
+                        </strong>
+
+
+
+                        {message.role === "assistant" && (
+
+                          <div className="taviro-message-actions">
+
+                            <button
+
+                              type="button"
+
+                              className="taviro-voice-button"
+
+                              onClick={() => speakReply(message)}
+
+                              title={
+
+                                speakingId === message.id
+
+                                  ? "Stop speaking"
+
+                                  : "Read answer aloud"
+
+                              }
+
+                              aria-label={
+
+                                speakingId === message.id
+
+                                  ? "Stop speaking"
+
+                                  : "Read answer aloud"
+
+                              }
+
+                            >
+
+                              {speakingId === message.id ? "⏹ Stop" : "🔊 Listen"}
+
+                            </button>
+
+
+
+                            <CopyButton
+
+                              text={message.content}
+
+                              label="Copy text"
+
+                              className="taviro-answer-copy"
+
+                            />
+
+                          </div>
+
+                        )}
+
+                      </div>
+
+
+
+                      <div className="message-content">
+
+                        {message.imagePreview && (
+
+                          <img
+
+                            className="taviro-message-image"
+
+                            src={message.imagePreview}
+
+                            alt="Uploaded by user"
+
+                          />
+
+                        )}
+
+
+
+                        {message.role === "assistant" ? (
+
+                          <MessageMarkdown content={message.content} />
+
+                        ) : (
+
+                          <div className="taviro-user-text">
+
+                            {message.content}
+
+                          </div>
+
+                        )}
+
+                      </div>
+
+                    </div>
+
+                  </article>
+
+                ))}
+
+
+
+                {loading && (
+
+                  <div className="message-row message-assistant">
+
+                    <div className="message-avatar">T.</div>
+
+                    <div className="message-body">
+
+                      <strong className="message-author">Taviro</strong>
+
+                      <div className="taviro-thinking">
+
+                        <span />
+
+                        <span />
+
+                        <span />
+
+                        <span className="thinking-label">Thinking...</span>
+
+                      </div>
+
+                    </div>
+
+                  </div>
+
+                )}
+
+              </div>
+
+            )}
+
+          </div>
+
+
+
+          <div className="composer-wrap">
+
+            {error && (
+
+              <div className="inline-error" role="alert">
+
+                <span>{error}</span>
+
+                <button
+
+                  type="button"
+
+                  aria-label="Dismiss error"
+
+                  onClick={() => setError("")}
+
+                >
+
+                  ×
+
+                </button>
+
+              </div>
+
+            )}
+
+
+
+            {selectedImage && (
+
+              <div className="taviro-image-preview">
+
+                <img
+
+                  src={selectedImage.dataUrl}
+
+                  alt="Selected image preview"
+
+                />
+
+                <div className="taviro-image-preview-info">
+
+                  <strong>Image ready</strong>
+
+                  <span>{selectedImage.name}</span>
+
+                </div>
+
+                <button
+
+                  type="button"
+
+                  onClick={() => setSelectedImage(null)}
+
+                  aria-label="Remove selected image"
+
+                  title="Remove image"
+
+                >
+
+                  ×
+
+                </button>
+
+              </div>
+
+            )}
+
+
+
+            {imageBusy && (
+
+              <div className="taviro-image-processing">
+
+                Preparing image…
+
+              </div>
+
+            )}
+
+
+
+            <form className="composer" onSubmit={sendMessage}>
+
+              <input
+
+                ref={galleryInputRef}
+
+                type="file"
+
+                accept="image/*"
+
+                className="taviro-hidden-file-input"
+
+                onChange={chooseImage}
+
+                tabIndex={-1}
+
+                aria-label="Choose an image from gallery"
+
+              />
+
+
+
+              <input
+
+                ref={cameraInputRef}
+
+                type="file"
+
+                accept="image/*"
+
+                capture="environment"
+
+                className="taviro-hidden-file-input"
+
+                onChange={chooseImage}
+
+                tabIndex={-1}
+
+                aria-label="Take a photo with camera"
+
+              />
+
+
+
+              <button
+
+                type="button"
+
+                className="taviro-attach-button"
+
+                title="Choose image from gallery"
+
+                aria-label="Choose image from gallery"
+
+                disabled={loading || imageBusy}
+
+                onClick={() => galleryInputRef.current?.click()}
+
+              >
+
+                🖼️
+
+              </button>
+
+
+
+              <button
+
+                type="button"
+
+                className="taviro-attach-button"
+
+                title="Take a photo"
+
+                aria-label="Take a photo"
+
+                disabled={loading || imageBusy}
+
+                onClick={() => cameraInputRef.current?.click()}
+
+              >
+
+                📷
+
+              </button>
+
+
+
+              <textarea
+
+                ref={inputRef}
+
+                value={input}
+
+                onChange={(event) => setInput(event.target.value)}
+
+                onKeyDown={(event) => {
+
+                  if (event.key === "Enter" && !event.shiftKey) {
+
+                    event.preventDefault();
+
+                    sendMessage(event);
+
+                  }
+
+                }}
+
+                placeholder="Message Taviro..."
+
+                rows={1}
+
+                aria-label="Message Taviro"
+
+              />
+
+
+
+              <select
+
+                className="taviro-voice-language"
+
+                value={voiceLanguage}
+
+                onChange={(event) => setVoiceLanguage(event.target.value)}
+
+                title="Voice language"
+
+                aria-label="Voice language"
+
+              >
+
+                <option value="hi-IN">हिंदी</option>
+
+                <option value="en-IN">English (India)</option>
+
+                <option value="en-US">English (US)</option>
+
+              </select>
+
+
+
+              <button
+
+                type="button"
+
+                className={`taviro-mic-button ${
+
+                  isListening ? "taviro-mic-active" : ""
+
+                }`}
+
+                onClick={startVoiceInput}
+
+                disabled={loading || imageBusy}
+
+                title={isListening ? "Stop listening" : "Speak your message"}
+
+                aria-label={
+
+                  isListening ? "Stop voice input" : "Start voice input"
+
+                }
+
+              >
+
+                {isListening ? "⏹" : "🎙️"}
+
+              </button>
+
+
+
+              <button
+
+                className="send-button"
+
+                type="submit"
+
+                disabled={
+
+                  (!input.trim() && !selectedImage) || loading || imageBusy
+
+                }
+
+                aria-label="Send message"
+
+                title="Send message"
+
+              >
+
+                ➤
+
+              </button>
+
+            </form>
+
+
+
+            {isListening && (
+
+              <p className="taviro-listening-status">
+
+                🔴 Listening… bolo, phir mic button dabakar stop karo.
+
+              </p>
+
+            )}
+
+
+
+            <p className="composer-note">
+
+              Taviro can make mistakes. Check important information.
+
+            </p>
+
+          </div>
+
+        </section>
+
+      </main>
+
+
+
+      <div className="made-by-credit">
+
+        Made by <span>Harsh Raj</span> ✦
+
+      </div>
+
+
+
+      {profileOpen && (
+
+        <div
+
+          className="taviro-profile-overlay"
+
+          onClick={() => setProfileOpen(false)}
+
+        >
+
+          <section
+
+            className="taviro-profile-modal"
+
+            role="dialog"
+
+            aria-modal="true"
+
+            aria-labelledby="taviro-profile-title"
+
+            onClick={(event) => event.stopPropagation()}
+
+          >
+
+            <div className="taviro-profile-heading">
+
+              <div>
+
+                <span className="taviro-profile-kicker">YOUR ACCOUNT</span>
+
+                <h2 id="taviro-profile-title">My Profile</h2>
+
+                <p>Manage your Taviro account details.</p>
+
+              </div>
+
+
+
+              <button
+
+                type="button"
+
+                className="taviro-profile-close"
+
+                aria-label="Close profile"
+
+                onClick={() => setProfileOpen(false)}
+
+              >
+
+                ×
+
+              </button>
+
+            </div>
+
+
+
+            <div className="taviro-profile-avatar">
+
+              {accountName.charAt(0).toUpperCase()}
+
+            </div>
+
+
+
+            <form className="taviro-profile-form" onSubmit={saveProfile}>
+
+              <label htmlFor="taviro-display-name">Display name</label>
+
+              <input
+
+                id="taviro-display-name"
+
+                value={displayName}
+
+                onChange={(event) => setDisplayName(event.target.value)}
+
+                placeholder="Enter your name"
+
+                maxLength={60}
+
+                required
+
+              />
+
+
+
+              <label htmlFor="taviro-profile-email">Email address</label>
+
+              <input
+
+                id="taviro-profile-email"
+
+                value={user?.email || ""}
+
+                readOnly
+
+              />
+
+
+
+              <label>User ID</label>
+
+              <div className="taviro-profile-id">
+
+                <span>{user?.id || "Unavailable"}</span>
+
+                <CopyButton text={user?.id || ""} label="Copy ID" />
+
+              </div>
+
+
+
+              <label>Account created</label>
+
+              <div className="taviro-profile-detail">
+
+                {user?.created_at
+
+                  ? new Date(user.created_at).toLocaleDateString(undefined, {
+
+                      day: "numeric",
+
+                      month: "long",
+
+                      year: "numeric",
+
+                    })
+
+                  : "Not available"}
+
+              </div>
+
+
+
+              {profileMessage && (
+
+                <p className="taviro-profile-message" role="status">
+
+                  {profileMessage}
+
+                </p>
+
+              )}
+
+
+
+              <div className="taviro-profile-actions">
+
+                <button
+
+                  type="button"
+
+                  className="taviro-profile-cancel"
+
+                  onClick={() => setProfileOpen(false)}
+
+                >
+
+                  Close
+
+                </button>
+
+
+
+                <button
+
+                  type="submit"
+
+                  className="taviro-profile-save"
+
+                  disabled={profileSaving}
+
+                >
+
+                  {profileSaving ? "Saving..." : "Save changes"}
+
+                </button>
+
+              </div>
+
+            </form>
+
+          </section>
+
+        </div>
+
+      )}
+
+    </div>
+
+  );
+
+}
