@@ -12,7 +12,7 @@ import "./App.css";
 
 
 
-const API_URL = "http://localhost:3001/api/chat";
+const API_URL = "https://taviro-ai.onrender.com/api/chat";
 
 const THEME_KEY = "taviro-theme";
 
