@@ -8,41 +8,70 @@ const OpenAI = require("openai");
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
-// Maximum image data URL length: 4.5 MB
 const MAX_IMAGE_LENGTH = 4.5 * 1024 * 1024;
 
-// Allow local Vite ports and the configured production frontend.
+// Allowed frontend origins
 const allowedOrigins = [
-  /^http:\/\/localhost:\d+$/,
-  /^http:\/\/127\.0\.0\.1:\d+$/,
-  process.env.FRONTEND_URL,
-].filter(Boolean);
+  "https://taviro-ai.vercel.app",
+  ...(process.env.FRONTEND_URL || "")
+    .split(",")
+    .map((url) => url.trim().replace(/\/+$/, ""))
+    .filter(Boolean),
+];
+
+// Permit Vercel preview URLs for this project.
+const isAllowedOrigin = (origin) => {
+  if (allowedOrigins.includes(origin)) return true;
+
+  // Local Vite development servers
+  if (
+    /^http:\/\/localhost:\d+$/.test(origin) ||
+    /^http:\/\/127\.0\.0\.1:\d+$/.test(origin)
+  ) {
+    return true;
+  }
+
+  // Taviro AI Vercel deployment/preview URLs
+  if (
+    /^https:\/\/taviro-ai(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)
+  ) {
+    return true;
+  }
+
+  return false;
+};
 
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow requests without an Origin header, such as local health checks.
+      // Requests without an Origin header, such as health checks
       if (!origin) return callback(null, true);
 
-      const allowed = allowedOrigins.some((item) =>
-        item instanceof RegExp
-          ? item.test(origin)
-          : item === origin
-      );
+      if (isAllowedOrigin(origin)) {
+        return callback(null, true);
+      }
 
-      if (allowed) return callback(null, true);
-
+      console.warn("CORS blocked origin:", origin);
       return callback(new Error("Origin not allowed by CORS"));
     },
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
 app.use(express.json({ limit: "30mb" }));
 
-// OpenRouter uses an OpenAI-compatible API.
+// OpenRouter uses the OpenAI-compatible API.
 const ai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
   baseURL: "https://openrouter.ai/api/v1",
+});
+
+app.get("/", (_req, res) => {
+  res.json({
+    name: "Taviro AI Backend",
+    status: "running",
+  });
 });
 
 app.get("/api/health", (_req, res) => {
@@ -93,7 +122,7 @@ app.post("/api/chat", async (req, res) => {
       }
 
       const imageMatch = image.match(
-        /^data:image\/(?:jpeg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/
+        /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/
       );
 
       if (!imageMatch) {
@@ -180,7 +209,8 @@ app.post("/api/chat", async (req, res) => {
     console.error("Code:", error.code);
 
     const status =
-      Number(error.status) >= 400 && Number(error.status) < 600
+      Number(error.status) >= 400 &&
+      Number(error.status) < 600
         ? Number(error.status)
         : 500;
 
@@ -192,7 +222,7 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-// Handle invalid JSON and oversized request bodies.
+// Handle invalid JSON, oversized requests and CORS errors.
 app.use((error, _req, res, _next) => {
   if (
     error?.type === "entity.too.large" ||
@@ -209,10 +239,16 @@ app.use((error, _req, res, _next) => {
     });
   }
 
+  if (error instanceof SyntaxError && error.status === 400) {
+    return res.status(400).json({
+      error: "Invalid JSON request.",
+    });
+  }
+
   console.error("Request error:", error?.message || error);
 
-  return res.status(400).json({
-    error: "Invalid request.",
+  return res.status(500).json({
+    error: "Internal server error.",
   });
 });
 
