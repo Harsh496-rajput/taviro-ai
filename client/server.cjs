@@ -8,9 +8,11 @@ const OpenAI = require("openai");
 const app = express();
 const PORT = Number(process.env.PORT) || 3001;
 
-const MAX_IMAGE_LENGTH = 4.5 * 1024 * 1024;
+const MAX_IMAGE_LENGTH = Math.floor(4.5 * 1024 * 1024);
+const MAX_MESSAGE_LENGTH = 8000;
+const MAX_HISTORY_MESSAGES = 6;
+const MAX_HISTORY_CONTENT_LENGTH = 4000;
 
-// Allowed frontend origins
 const allowedOrigins = [
   "https://taviro-ai.vercel.app",
   ...(process.env.FRONTEND_URL || "")
@@ -19,39 +21,34 @@ const allowedOrigins = [
     .filter(Boolean),
 ];
 
-// Permit Vercel preview URLs for this project.
-const isAllowedOrigin = (origin) => {
-  if (allowedOrigins.includes(origin)) return true;
+function isAllowedOrigin(origin) {
+  if (allowedOrigins.includes(origin)) {
+    return true;
+  }
 
-  // Local Vite development servers
+  // Local development servers
   if (
-    /^http:\/\/localhost:\d+$/.test(origin) ||
-    /^http:\/\/127\.0\.0\.1:\d+$/.test(origin)
+    /^http:\/\/localhost:\d+$/i.test(origin) ||
+    /^http:\/\/127\.0\.0\.1:\d+$/i.test(origin)
   ) {
     return true;
   }
 
-  // Taviro AI Vercel deployment/preview URLs
-  if (
-    /^https:\/\/taviro-ai(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin)
-  ) {
-    return true;
-  }
-
-  return false;
-};
+  // Taviro AI production and preview deployments
+  return /^https:\/\/taviro-ai(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(
+    origin
+  );
+}
 
 app.use(
   cors({
     origin(origin, callback) {
-      // Requests without an Origin header, such as health checks
-      if (!origin) return callback(null, true);
-
-      if (isAllowedOrigin(origin)) {
+      // Allow server-to-server requests and health checks.
+      if (!origin || isAllowedOrigin(origin)) {
         return callback(null, true);
       }
 
-      console.warn("CORS blocked origin:", origin);
+      console.warn("[CORS] Blocked origin:", origin);
       return callback(new Error("Origin not allowed by CORS"));
     },
     methods: ["GET", "POST", "OPTIONS"],
@@ -61,11 +58,16 @@ app.use(
 
 app.use(express.json({ limit: "30mb" }));
 
-// OpenRouter uses the OpenAI-compatible API.
-const ai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  baseURL: "https://openrouter.ai/api/v1",
-});
+const apiKey = process.env.OPENAI_API_KEY;
+
+const ai = apiKey
+  ? new OpenAI({
+      apiKey,
+      baseURL: "https://openrouter.ai/api/v1",
+      timeout: 60000,
+      maxRetries: 1,
+    })
+  : null;
 
 app.get("/", (_req, res) => {
   res.json({
@@ -78,13 +80,20 @@ app.get("/api/health", (_req, res) => {
   res.json({
     status: "ok",
     message: "Taviro AI backend is running",
+    aiConfigured: Boolean(ai),
   });
 });
 
 app.post("/api/chat", async (req, res) => {
-  console.log("CHAT ROUTE REACHED");
+  const requestStartedAt = Date.now();
 
   try {
+    if (!ai) {
+      return res.status(503).json({
+        error: "AI service is not configured. Check the backend environment variables.",
+      });
+    }
+
     const {
       message,
       history = [],
@@ -101,7 +110,7 @@ app.post("/api/chat", async (req, res) => {
     }
 
     if (
-      message.length > 8000 ||
+      message.length > MAX_MESSAGE_LENGTH ||
       !Array.isArray(history)
     ) {
       return res.status(400).json({
@@ -141,10 +150,13 @@ app.post("/api/chat", async (req, res) => {
           ["user", "assistant"].includes(item.role) &&
           typeof item.content === "string"
       )
-      .slice(-10)
+      .slice(-MAX_HISTORY_MESSAGES)
       .map((item) => ({
         role: item.role,
-        content: item.content.slice(0, 8000),
+        content: item.content.slice(
+          0,
+          MAX_HISTORY_CONTENT_LENGTH
+        ),
       }));
 
     const userContent = [
@@ -159,7 +171,9 @@ app.post("/api/chat", async (req, res) => {
     if (imageUrl) {
       userContent.push({
         type: "image_url",
-        image_url: { url: imageUrl },
+        image_url: {
+          url: imageUrl,
+        },
       });
     }
 
@@ -171,18 +185,28 @@ app.post("/api/chat", async (req, res) => {
     const model =
       process.env.OPENAI_MODEL || "openai/gpt-4.1-mini";
 
+    const aiStartedAt = Date.now();
+
+    console.log(
+      `[Taviro AI] Request started | model=${model} | history=${messages.length - 1} | image=${Boolean(imageUrl)}`
+    );
+
     const completion = await ai.chat.completions.create({
       model,
       messages: [
         {
           role: "system",
           content:
-            "You are Taviro AI, a friendly general-purpose assistant. Help with coding, studies, writing, ideas, everyday topics, and uploaded images. Be honest if details are unclear.",
+            "You are Taviro AI, a friendly general-purpose assistant. Help with coding, studies, writing, ideas, everyday topics, and uploaded images. Be clear and useful. Be honest if details are unclear.",
         },
         ...messages,
       ],
-      max_tokens: 1200,
+      max_tokens: 800,
     });
+
+    console.log(
+      `[Taviro AI] Model response time: ${Date.now() - aiStartedAt}ms`
+    );
 
     const reply = completion.choices?.[0]?.message?.content;
 
@@ -202,27 +226,42 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    return res.json({ reply: normalizedReply });
+    console.log(
+      `[Taviro AI] Request completed in ${Date.now() - requestStartedAt}ms`
+    );
+
+    return res.json({
+      reply: normalizedReply,
+    });
   } catch (error) {
-    console.error("AI error:", error.message || error);
-    console.error("Status:", error.status);
-    console.error("Code:", error.code);
+    console.error("[Taviro AI] Request failed:", {
+      message: error?.message || "Unknown error",
+      status: error?.status,
+      code: error?.code,
+      elapsedMs: Date.now() - requestStartedAt,
+    });
+
+    const upstreamStatus = Number(error?.status);
 
     const status =
-      Number(error.status) >= 400 &&
-      Number(error.status) < 600
-        ? Number(error.status)
-        : 500;
+      upstreamStatus >= 400 && upstreamStatus < 600
+        ? upstreamStatus
+        : error?.name === "APIConnectionTimeoutError"
+          ? 504
+          : 502;
 
     return res.status(status).json({
-      error: error.message || "Unknown AI error",
+      error:
+        status === 504
+          ? "The AI request timed out. Please try again."
+          : error?.message || "Unable to get an AI response.",
       status,
-      code: error.code || "unknown",
+      code: error?.code || "unknown",
     });
   }
 });
 
-// Handle invalid JSON, oversized requests and CORS errors.
+// Handle invalid JSON, oversized requests, and CORS errors.
 app.use((error, _req, res, _next) => {
   if (
     error?.type === "entity.too.large" ||
@@ -245,7 +284,10 @@ app.use((error, _req, res, _next) => {
     });
   }
 
-  console.error("Request error:", error?.message || error);
+  console.error(
+    "[Taviro AI] Request middleware error:",
+    error?.message || error
+  );
 
   return res.status(500).json({
     error: "Internal server error.",
@@ -255,4 +297,10 @@ app.use((error, _req, res, _next) => {
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`Taviro AI backend running on port ${PORT}`);
   console.log("Health endpoint: /api/health");
+
+  if (!process.env.OPENAI_API_KEY) {
+    console.warn(
+      "[Taviro AI] OPENAI_API_KEY is missing. AI requests will return 503."
+    );
+  }
 });
