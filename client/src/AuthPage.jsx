@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import "./AuthPage.css";
 
@@ -144,6 +144,35 @@ async function signIn(credentials, onRetry) {
   }
 }
 
+const socialProviders = { google: "Google", github: "GitHub" };
+
+function SocialIcon({ provider }) {
+  return provider === "google" ? (
+    <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.57c2.09-1.92 3.27-4.74 3.27-8.09Z"/>
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.76c-.98.66-2.23 1.05-3.71 1.05-2.86 0-5.29-1.93-6.16-4.53H2.15v2.84A11 11 0 0 0 12 23Z"/>
+      <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.15a11 11 0 0 0 0 9.88Z"/>
+      <path fill="#EA4335" d="M12 5.37c1.62 0 3.07.56 4.21 1.65l3.15-3.15A10.56 10.56 0 0 0 12 1a11 11 0 0 0-9.85 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37Z"/>
+    </svg>
+  ) : (
+    <svg width="25" height="25" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38l-.01-1.49c-2.23.48-2.7-1.08-2.7-1.08-.36-.92-.89-1.17-.89-1.17-.73-.49.05-.48.05-.48.8.06 1.23.83 1.23.83.71 1.22 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82A7.65 7.65 0 0 1 8 3.74c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.74-3.65 3.94.29.25.54.74.54 1.49l-.01 2.32c0 .21.15.46.55.38A8 8 0 0 0 8 0Z"/>
+    </svg>
+  );
+}
+
+async function readProviders(signal) {
+  const url = new URL("/auth/v1/settings", import.meta.env.VITE_SUPABASE_URL);
+  const response = await fetch(url, {
+    headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY },
+    cache: "no-store", signal,
+  });
+  if (!response.ok) throw new Error("Unable to check sign-in options.");
+  const { external } = await response.json();
+  if (!external) throw new Error("Missing sign-in settings.");
+  return external;
+}
+
 export default function AuthPage() {
   const [mode, setMode] = useState("signin");
   const [fullName, setFullName] = useState("");
@@ -160,6 +189,37 @@ export default function AuthPage() {
   const [dark, setDark] = useState(
     () => localStorage.getItem("Taviro AI-theme") !== "light"
   );
+
+  const [providers, setProviders] = useState(null);
+  useEffect(() => {
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 10000);
+    readProviders(abort.signal).then(setProviders).catch(() => setProviders(false))
+      .finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); abort.abort(); };
+  }, []);
+
+  const pending = Object.keys(socialProviders)
+    .filter(key => providers && !providers[key])
+    .map(key => socialProviders[key]);
+
+  async function continueWith(provider) {
+    if (loading || !providers?.[provider]) return;
+    setLoading(true);
+    setError("");
+    setNotice("");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: { redirectTo: window.location.origin + "/" },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setError(authMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   function changeMode(nextMode) {
     if (loading) return;
@@ -532,6 +592,26 @@ export default function AuthPage() {
                 )}
               </button>
             </form>
+
+            <div className="auth-social">
+              <div className="auth-social-label">or continue with</div>
+              <div className="auth-social-row">
+                {Object.entries(socialProviders).map(([key, label]) => (
+                  <button type="button" key={key} className={key}
+                    aria-label={"Continue with " + label}
+                    title={"Continue with " + label}
+                    disabled={loading || !providers?.[key]}
+                    onClick={() => continueWith(key)}>
+                    <SocialIcon provider={key} />
+                  </button>
+                ))}
+              </div>
+              <small role="status">
+                {providers === null ? "Checking sign-in options…" :
+                  providers === false ? "Could not check sign-in options. Refresh to retry." :
+                  pending.length ? pending.join(" & ") + " · Setup pending" : ""}
+              </small>
+            </div>
 
             <div className="auth-switch">
               {mode === "signup"
