@@ -596,6 +596,7 @@ export default function App() {
         body: JSON.stringify({
           message:
             text || "Please describe this image and help me understand it.",
+          timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
           image: imageToSend?.dataUrl || null,
           history: previousMessages.map(({ role, content }) => ({
             role,
