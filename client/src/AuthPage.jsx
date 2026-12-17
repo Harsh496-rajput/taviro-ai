@@ -109,6 +109,41 @@ function AssistantPreview() {
   );
 }
 
+function isTemporaryFailure(error) {
+  if (error?.status) {
+    return [502, 503, 504, 520, 521, 522, 523, 524, 525, 526].includes(error.status);
+  }
+  return error?.name === "AuthRetryableFetchError" ||
+    /failed to fetch|networkerror|network request failed|load failed/i.test(error?.message || "");
+}
+
+function authMessage(error) {
+  if (!isTemporaryFailure(error)) {
+    return error?.message || "Authentication failed. Please try again.";
+  }
+  return navigator.onLine === false
+    ? "You're offline. Reconnect and try again."
+    : "Can't reach the login service. Check your connection and try again in a few minutes.";
+}
+
+async function signIn(credentials, onRetry) {
+  // Only retry password sign-in. Signup and reset can send emails.
+  const attempt = async () => {
+    const { error } = await supabase.auth.signInWithPassword(credentials);
+    if (error) throw error;
+  };
+
+  try {
+    await attempt();
+  } catch (error) {
+    if (!isTemporaryFailure(error) || navigator.onLine === false) throw error;
+    onRetry();
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    if (navigator.onLine === false) throw error;
+    await attempt();
+  }
+}
+
 export default function AuthPage() {
   const [mode, setMode] = useState("signin");
   const [fullName, setFullName] = useState("");
@@ -127,6 +162,7 @@ export default function AuthPage() {
   );
 
   function changeMode(nextMode) {
+    if (loading) return;
     setMode(nextMode);
     setError("");
     setNotice("");
@@ -136,6 +172,7 @@ export default function AuthPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (loading) return;
     setError("");
     setNotice("");
 
@@ -189,13 +226,11 @@ export default function AuthPage() {
           setNotice("Account created successfully. Welcome to Taviro AI!");
         }
       } else {
-        const { error: authError } =
-          await supabase.auth.signInWithPassword({
-            email: cleanEmail,
-            password,
-          });
-
-        if (authError) throw authError;
+        await signIn(
+          { email: cleanEmail, password },
+          () => setNotice("Connection interrupted. Retrying sign-in once…")
+        );
+        setNotice("");
 
         if (rememberMe) {
           localStorage.setItem("taviro-remember-email", cleanEmail);
@@ -204,9 +239,8 @@ export default function AuthPage() {
         }
       }
     } catch (err) {
-      setError(
-        err?.message || "Authentication failed. Please try again."
-      );
+      setNotice("");
+      setError(authMessage(err));
     } finally {
       setLoading(false);
     }
@@ -239,10 +273,8 @@ export default function AuthPage() {
         "If an account exists for this email, a password reset link will be sent."
       );
     } catch (err) {
-      setError(
-        err?.message ||
-          "Could not request a password reset. Please try again."
-      );
+      setNotice("");
+      setError(authMessage(err));
     } finally {
       setLoading(false);
     }
