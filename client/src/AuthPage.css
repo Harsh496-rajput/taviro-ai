@@ -1054,3 +1054,21 @@
     line-height: 1.8;
   }
 }
+
+.auth-social { margin-top: 16px; text-align: center; color: var(--auth-muted); font-size: 13px; }
+.auth-social-label { display: flex; align-items: center; gap: 12px; }
+.auth-social-label::before, .auth-social-label::after {
+  content: ""; flex: 1; height: 1px; background: var(--auth-border);
+}
+.auth-social-row { display: flex; justify-content: center; gap: 22px; margin: 12px 0 6px; }
+.auth-social-row button {
+  display: grid; place-items: center; width: 46px; height: 46px; padding: 0;
+  background: white; color: #18181b; border: 1px solid #dedbe6; border-radius: 50%;
+  cursor: pointer; box-shadow: 0 3px 10px #12072518;
+}
+.auth-social-row button.github { background: #24292f; color: white; border-color: #ffffff45; }
+.auth-social-row button:not(:disabled):hover, .auth-social-row button:focus-visible {
+  outline: 2px solid #ae71ff; outline-offset: 3px;
+}
+.auth-social-row button:disabled { cursor: not-allowed; opacity: .68; }
+.auth-social small { display: block; margin-top: 9px; line-height: 1.4; font-size: 12px; }
