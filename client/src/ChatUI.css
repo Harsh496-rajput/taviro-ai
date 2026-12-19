@@ -803,3 +803,13 @@
     animation: none;
   }
 }
+
+/* ----- logo image ----- */
+
+.app-shell.taviro-ui .taviro-custom-logo {
+  object-fit: contain;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}

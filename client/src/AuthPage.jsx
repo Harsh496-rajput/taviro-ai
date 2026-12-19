@@ -3,39 +3,17 @@ import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import "./AuthPage.css";
 import "./LoginUI.css";
+import "./ChristmasTheme.css";
+import ChristmasScene, { SnowFall } from "./ChristmasScene.jsx";
 
 function TaviroLogo({ className = "" }) {
   return (
-    <svg
+    <img
       className={`taviro-custom-logo ${className}`}
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label="Taviro AI logo"
-    >
-      <defs>
-        <linearGradient id="taviroNeonPurple" x1="5" y1="4" x2="43" y2="44">
-          <stop offset="0%" stopColor="#F0C8FF" />
-          <stop offset="48%" stopColor="#BD58FF" />
-          <stop offset="100%" stopColor="#6825E8" />
-        </linearGradient>
-      </defs>
-      <rect width="48" height="48" rx="14" fill="#170823" />
-      <path
-        d="M9 10H39L34 18H28L23 39H15L20 18H5L9 10Z"
-        fill="url(#taviroNeonPurple)"
-      />
-      <path
-        d="M8 27C15 34 29 31 40 20C35 34 19 40 8 33C5 31 5 29 8 27Z"
-        fill="#B65CFF"
-        opacity=".7"
-      />
-      <path
-        d="M37 6L39 10L43 12L39 14L37 18L35 14L31 12L35 10L37 6Z"
-        fill="#F2D5FF"
-      />
-    </svg>
+      src="/taviro-logo.png"
+      alt="Taviro AI logo"
+      draggable="false"
+    />
   );
 }
 
@@ -60,16 +38,10 @@ function EyeIcon({ visible }) {
 function AccountCurtain({ signup }) {
   return (
     <aside className="account-curtain" aria-hidden="true">
-      <div className="curtain-globe">
-        <i className="globe-ring globe-ring-one" />
-        <i className="globe-ring globe-ring-two" />
-        <span className="globe-orb" />
-        <span className="globe-chip globe-chip-a">✦ Chat</span>
-        <span className="globe-chip globe-chip-b">▧ Images</span>
-        <span className="globe-chip globe-chip-c">‹/› Code</span>
-      </div>
+      <SnowFall />
+      <ChristmasScene />
       <p className="curtain-caption">
-        {signup ? "Welcome back." : "Your personal AI workspace."}
+        {signup ? "Welcome back." : "Happy Holidays from Taviro AI"}
       </p>
       <p className="curtain-foot">© 2026 Taviro AI</p>
     </aside>
