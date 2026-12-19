@@ -4,6 +4,7 @@ import remarkGfm from "remark-gfm";
 import { supabase } from "../supabaseClient";
 import AuthPage from "./AuthPage";
 import "./App.css";
+import "./ChatUI.css";
 const API_URL = "https://taviro-ai.onrender.com/api/chat";
 const THEME_KEY = "taviro-theme";
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -250,6 +251,31 @@ function TaviroLogo({ className = "" }) {
     </svg>
   );
 }
+function ClipIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9" />
+    </svg>
+  );
+}
+function MicIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="9" y="3" width="6" height="11" rx="3" />
+      <path d="M5 11a7 7 0 0014 0M12 18v3" />
+    </svg>
+  );
+}
+const QUICK_CHIPS = [
+  { label: "Create Image", icon: "▧", prompt: "Help me create an image. Ask me what image I want." },
+  { label: "Brainstorm", icon: "✧", prompt: "Brainstorm ideas with me about: " },
+  { label: "Make a plan", icon: "▤", prompt: "Help me make a clear step-by-step plan for: " },
+];
+const TOOL_CARDS = [
+  { title: "Image Generator", tag: "Create Image", icon: "▧", text: "Create high-quality images instantly from text.", prompt: "Help me create an image. Ask me what image I want." },
+  { title: "AI Presentation", tag: "Make Slides", icon: "▤", text: "Turn ideas into engaging, professional presentations.", prompt: "Help me plan a presentation. Ask me about the topic and the audience." },
+  { title: "Dev Assistant", tag: "Generate Code", icon: "‹/›", text: "Generate clean, production ready code in seconds.", prompt: "Help me write, debug, or explain this code: " },
+];
 export default function App() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -266,7 +292,7 @@ export default function App() {
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
   const [theme, setTheme] = useState(
-    () => localStorage.getItem(THEME_KEY) || "light"
+    () => localStorage.getItem(THEME_KEY) || "dark"
   );
   const [selectedImage, setSelectedImage] = useState(null);
   const [imageBusy, setImageBusy] = useState(false);
@@ -680,14 +706,8 @@ export default function App() {
     return <div className="boot-screen">Taviro is loading...</div>;
   }
   if (!session) return <AuthPage />;
-  const suggestions = [
-    "Explain cloud computing simply",
-    "Create a beginner DSA study plan",
-    "Write a Python program",
-    "Help improve my project",
-  ];
   return (
-    <div className={`app-shell theme-${theme}`}>
+    <div className={`app-shell taviro-ui theme-${theme}`}>
       {mobileSidebarOpen && (
         <button
           type="button"
@@ -708,7 +728,7 @@ export default function App() {
         <button className="new-chat-button" onClick={createChat}>
           <span aria-hidden="true">＋</span> New chat
         </button>
-        <p className="history-heading">YOUR CHATS</p>
+        <p className="history-heading">Chats</p>
         <input
           className="history-search"
           type="search"
@@ -822,32 +842,14 @@ export default function App() {
             <span className="status-label"><span className="status-dot" /> Online</span>
           </div>
         </header>
-        <section className="chat-stage">
+        <section
+          className={`chat-stage ${messages.length === 0 ? "chat-stage-empty" : ""}`}
+        >
           <div className="messages-viewport" ref={viewportRef}>
             {messages.length === 0 ? (
               <div className="welcome-screen">
-                <div className="welcome-icon">✦</div>
-                <p className="welcome-eyebrow">YOUR AI COMPANION</p>
-                <h1>What can I help with?</h1>
-                <p className="welcome-description">
-                  Ask a question, explore an idea, or create something amazing.
-                </p>
-                <div className="suggestion-grid">
-                  {suggestions.map((prompt) => (
-                    <button
-                      type="button"
-                      className="suggestion-card"
-                      key={prompt}
-                      onClick={() => {
-                        setInput(prompt);
-                        inputRef.current?.focus();
-                      }}
-                    >
-                      <span>{prompt}</span>
-                      <span aria-hidden="true">↗</span>
-                    </button>
-                  ))}
-                </div>
+                <div className="welcome-orb" aria-hidden="true" />
+                <h1>Ready to Create Something New?</h1>
               </div>
             ) : (
               <div className="message-list">
@@ -928,6 +930,23 @@ export default function App() {
             )}
           </div>
           <div className="composer-wrap">
+            {messages.length === 0 && (
+              <div className="welcome-chips">
+                {QUICK_CHIPS.map((chip) => (
+                  <button
+                    type="button"
+                    className="welcome-chip"
+                    key={chip.label}
+                    onClick={() => {
+                      setInput(chip.prompt);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    {chip.label} <span aria-hidden="true">{chip.icon}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {error && (
               <div className="inline-error" role="alert">
                 <span>{error}</span>
@@ -996,7 +1015,7 @@ export default function App() {
                   disabled={loading || imageBusy}
                   onClick={() => setAttachmentMenuOpen((open) => !open)}
                 >
-                  <span aria-hidden="true">+</span>
+                  <ClipIcon />
                 </button>
                 {attachmentMenuOpen && (
                   <div className="taviro-attachment-menu" role="menu" aria-label="Attachment options">
@@ -1046,7 +1065,7 @@ export default function App() {
                     sendMessage(event);
                   }
                 }}
-                placeholder="Message Taviro..."
+                placeholder="Ask Anything..."
                 rows={1}
                 aria-label="Message Taviro"
               />
@@ -1063,7 +1082,7 @@ export default function App() {
                   isListening ? "Stop voice input" : "Start voice input"
                 }
               >
-                {isListening ? "⏹" : "🎙️"}
+                {isListening ? "⏹" : <MicIcon />}
               </button>
               <button
                 className="send-button"
@@ -1074,7 +1093,7 @@ export default function App() {
                 aria-label="Send message"
                 title="Send message"
               >
-                ➤
+                ↑
               </button>
             </form>
             {isListening && (
@@ -1082,9 +1101,32 @@ export default function App() {
                 🔴 Listening… bolo, phir mic button dabakar stop karo.
               </p>
             )}
-            <p className="composer-note">
-              Taviro can make mistakes. Check important information.
-            </p>
+            {messages.length === 0 ? (
+              <div className="tool-cards">
+                {TOOL_CARDS.map((card) => (
+                  <button
+                    type="button"
+                    className="tool-card"
+                    key={card.title}
+                    onClick={() => {
+                      setInput(card.prompt);
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <span className="tool-card-top">
+                      <span className="tool-card-icon" aria-hidden="true">{card.icon}</span>
+                      <span className="tool-card-tag">{card.tag}</span>
+                    </span>
+                    <b>{card.title}</b>
+                    <small>{card.text}</small>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="composer-note">
+                Taviro can make mistakes. Check important information.
+              </p>
+            )}
           </div>
         </section>
       </main>

@@ -1,0 +1,485 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap');
+
+/* =========================================================
+   TAVIRO AI - LOGIN PAGE
+   Split card with a wavy panel that slides between the
+   sign-in and create-account views. Purple palette.
+   Loaded after AuthPage.css, so these rules take priority.
+========================================================= */
+
+.auth-page.auth-premium {
+  justify-content: center;
+  background:
+    radial-gradient(ellipse at 14% 8%, rgba(128, 14, 139, 0.42), transparent 42%),
+    radial-gradient(ellipse at 92% 96%, rgba(84, 36, 168, 0.46), transparent 46%),
+    linear-gradient(145deg, #070210, #14051f 55%, #05010a);
+}
+
+.auth-page.auth-premium.auth-light {
+  background:
+    radial-gradient(ellipse at 12% 8%, rgba(214, 160, 255, 0.55), transparent 42%),
+    radial-gradient(ellipse at 92% 96%, rgba(160, 120, 240, 0.45), transparent 46%),
+    linear-gradient(145deg, #f7f1ff, #eadcf8 60%, #fbf8ff);
+}
+
+/* soft floating bubbles behind the card */
+.auth-page.auth-premium::before,
+.auth-page.auth-premium::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle at 30% 28%, rgba(222, 170, 255, 0.34), rgba(128, 14, 139, 0.05) 70%);
+  animation: login-bubble 9s ease-in-out infinite;
+}
+
+.auth-page.auth-premium::before {
+  top: 9%;
+  left: 5%;
+  width: 230px;
+  height: 230px;
+}
+
+.auth-page.auth-premium::after {
+  right: 4%;
+  bottom: 7%;
+  width: 330px;
+  height: 330px;
+  animation-delay: -4s;
+}
+
+@keyframes login-bubble {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-16px); }
+}
+
+.auth-page .auth-header {
+  width: min(1000px, 100%);
+}
+
+/* ----- the card ----- */
+
+.auth-page.auth-premium .sliding-auth {
+  --auth-text: #fff8ff;
+  --auth-muted: #cdb9de;
+  --auth-border: rgba(224, 176, 255, 0.24);
+  --auth-input: rgba(8, 2, 15, 0.5);
+
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  width: min(1000px, 100%);
+  min-height: clamp(560px, calc(100dvh - 160px), 680px);
+  margin: 0 auto;
+  overflow: hidden;
+  color: var(--auth-text);
+  border: 1px solid rgba(214, 160, 255, 0.22);
+  border-radius: 30px;
+  background:
+    radial-gradient(ellipse at 88% 0%, rgba(128, 14, 139, 0.36), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(84, 36, 168, 0.42), transparent 50%),
+    linear-gradient(150deg, #1f0733, #0d0316 72%);
+  box-shadow:
+    0 40px 110px rgba(8, 0, 18, 0.55),
+    0 0 60px rgba(128, 14, 139, 0.18);
+}
+
+/* ----- form side ----- */
+
+.auth-page .sliding-auth .auth-form-panel {
+  grid-area: 1 / 1;
+  justify-self: end;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 46%;
+  min-width: 0;
+  padding: 46px 48px 38px 80px;
+  background: transparent;
+  transition:
+    transform 0.85s cubic-bezier(0.65, 0, 0.25, 1),
+    padding 0.85s cubic-bezier(0.65, 0, 0.25, 1);
+}
+
+.auth-page .sliding-auth[data-mode="signup"] .auth-form-panel {
+  transform: translateX(-117.391%);
+  padding: 46px 80px 38px 48px;
+}
+
+.auth-page .sliding-auth .auth-form-inner {
+  width: 100%;
+  max-width: 350px;
+  margin: 0;
+  animation: login-form-in 0.55s ease 0.42s both;
+}
+
+@keyframes login-form-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.auth-page .sliding-auth .auth-form-inner h1 {
+  margin: 0;
+  color: #ffffff;
+  text-align: left;
+  font-family: Fraunces, "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: clamp(30px, 3.2vw, 38px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.8px;
+}
+
+.auth-page .sliding-auth .auth-subtitle {
+  max-width: none;
+  margin: 10px 0 20px;
+  color: var(--auth-muted);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-page .sliding-auth .auth-form {
+  gap: 6px;
+}
+
+.auth-page .sliding-auth .auth-form label {
+  margin-top: 6px;
+  color: #f6ecff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-page .sliding-auth .auth-form input:not([type="checkbox"]) {
+  height: 46px;
+  padding: 0 15px;
+  border: 1px solid var(--auth-border);
+  border-radius: 12px;
+  color: #ffffff;
+  background: var(--auth-input);
+  font-size: 13px;
+}
+
+.auth-page .sliding-auth .auth-form input::placeholder {
+  color: #9b86ad;
+}
+
+.auth-page .sliding-auth .auth-form input:not([type="checkbox"]):focus {
+  border-color: #d27bff;
+  box-shadow: 0 0 0 3px rgba(190, 82, 255, 0.18);
+}
+
+.auth-page .sliding-auth .auth-inline-link {
+  color: #e2a9ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-page .sliding-auth .auth-submit {
+  min-height: 48px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(100deg, #a321b8, #7a2fe0 60%, #5424a8);
+  box-shadow: 0 10px 28px rgba(128, 14, 139, 0.4);
+  font-size: 13px;
+}
+
+.auth-page .sliding-auth .auth-submit:hover:not(:disabled) {
+  box-shadow: 0 14px 34px rgba(150, 40, 220, 0.5);
+}
+
+.auth-page .sliding-auth .auth-switch {
+  justify-content: flex-start;
+  margin-top: 14px;
+  color: var(--auth-muted);
+}
+
+.auth-page .sliding-auth .auth-switch button {
+  padding: 2px 3px;
+  color: #e9b8ff;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.auth-page .sliding-auth .auth-social {
+  margin-top: 12px;
+}
+
+.auth-page .sliding-auth .auth-social-row {
+  gap: 16px;
+  margin: 10px 0 4px;
+}
+
+.auth-page .sliding-auth .auth-social-row button {
+  width: 42px;
+  height: 42px;
+}
+
+/* ----- illustration side ----- */
+
+.auth-page .sliding-auth .account-curtain {
+  grid-area: 1 / 1;
+  justify-self: start;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  width: 62%;
+  padding: 40px 20% 58px 5%;
+  overflow: hidden;
+  color: #3b1670;
+  background:
+    radial-gradient(circle at 22% 18%, #ffffff 0, #f7eeff 42%, #e7d6fb 100%);
+}
+
+.auth-page .sliding-auth[data-mode="signup"] .account-curtain {
+  transform: translateX(61.29%);
+  padding: 40px 5% 58px 20%;
+}
+
+.curtain-globe {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 32% 24%,
+    rgba(255, 255, 255, 0.96),
+    rgba(240, 226, 255, 0.86) 40%,
+    rgba(214, 188, 246, 0.72) 100%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgba(128, 14, 139, 0.12),
+    inset -18px -24px 50px rgba(84, 36, 168, 0.14),
+    0 26px 60px rgba(84, 36, 168, 0.2);
+}
+
+.globe-orb {
+  position: relative;
+  z-index: 1;
+  width: 38%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 22%, #ffffff 0, #f3d9ff 6%, transparent 18%),
+    radial-gradient(circle at 68% 72%, #e9a2ff 0, #b43df0 28%, #6a22c8 62%, #2c0a63 100%);
+  box-shadow:
+    0 0 40px rgba(180, 61, 240, 0.55),
+    inset -10px -12px 22px rgba(28, 3, 64, 0.5),
+    inset 6px 8px 16px rgba(255, 255, 255, 0.4);
+  animation: taviro-float 5s ease-in-out infinite;
+}
+
+.globe-ring {
+  position: absolute;
+  inset: 13%;
+  border: 1.5px solid rgba(84, 36, 168, 0.3);
+  border-radius: 50%;
+  transform: rotate(-28deg) scaleY(0.42);
+  animation: login-orbit 16s linear infinite;
+}
+
+.globe-ring-two {
+  inset: 6%;
+  border-color: rgba(128, 14, 139, 0.2);
+  transform: rotate(40deg) scaleY(0.3);
+  animation-direction: reverse;
+  animation-duration: 22s;
+}
+
+@keyframes login-orbit {
+  to { transform: rotate(332deg) scaleY(0.42); }
+}
+
+.globe-chip {
+  position: absolute;
+  padding: 7px 13px;
+  border-radius: 999px;
+  color: #5424a8;
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(84, 36, 168, 0.18);
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  animation: taviro-float 5s ease-in-out infinite;
+}
+
+.globe-chip-a { top: 9%; left: -7%; }
+.globe-chip-b { top: 34%; right: -9%; animation-delay: -1.6s; }
+.globe-chip-c { bottom: 11%; left: 1%; animation-delay: -3.2s; }
+
+.curtain-caption {
+  margin: 0;
+  color: #3b1670;
+  text-align: center;
+  font-family: Fraunces, "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+
+.curtain-foot {
+  position: absolute;
+  right: 0;
+  bottom: 18px;
+  left: 0;
+  margin: 0;
+  color: rgba(59, 22, 112, 0.6);
+  text-align: center;
+  font-size: 11px;
+}
+
+/* ----- made by line ----- */
+
+.auth-page .auth-made-by {
+  flex-shrink: 0;
+  margin: 18px 0 0 !important;
+  color: var(--auth-muted);
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 0.3px;
+}
+
+.auth-page .auth-made-by span {
+  color: #cf82ff;
+  font-weight: 700;
+}
+
+.auth-page.auth-light .auth-made-by span {
+  color: #7a2fb8;
+}
+
+/* ----- phones and tablets: only the form is shown ----- */
+
+@media (max-width: 820px) {
+  .auth-page.auth-premium .sliding-auth {
+    width: min(520px, 100%);
+    min-height: 0;
+    border-radius: 24px;
+  }
+
+  .auth-page .sliding-auth .account-curtain {
+    display: none;
+  }
+
+  .auth-page .sliding-auth .auth-form-panel,
+  .auth-page .sliding-auth[data-mode="signup"] .auth-form-panel {
+    justify-self: stretch;
+    width: 100%;
+    padding: 34px 26px 30px;
+    transform: none;
+  }
+
+  .auth-page .sliding-auth .auth-form-inner {
+    max-width: none;
+    animation-delay: 0s;
+  }
+
+  .auth-page.auth-premium::before,
+  .auth-page.auth-premium::after {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .auth-page .sliding-auth .auth-form-panel,
+  .auth-page .sliding-auth[data-mode="signup"] .auth-form-panel {
+    padding: 28px 18px 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-page .sliding-auth .auth-form-panel,
+  .auth-page .sliding-auth .account-curtain,
+  .auth-page .sliding-auth .auth-form-inner,
+  .globe-orb,
+  .globe-ring,
+  .globe-chip,
+  .auth-page.auth-premium::before,
+  .auth-page.auth-premium::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ===== Wavy edge of the sliding panel =====
+   Generated. Each row has its own animatable variable (--t0 ... --t27) with a
+   small delay, so neighbouring rows move together and the edge bends instead of breaking.
+   t = 0 is the sign-in shape, t = 1 is the create-account shape. */
+@property --t0 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t1 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t2 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t3 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t4 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t5 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t6 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t7 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t8 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t9 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t10 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t11 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t12 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t13 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t14 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t15 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t16 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t17 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t18 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t19 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t20 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t21 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t22 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t23 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t24 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t25 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t26 { syntax: "<number>"; inherits: false; initial-value: 0; }
+@property --t27 { syntax: "<number>"; inherits: false; initial-value: 0; }
+
+.auth-page .sliding-auth .account-curtain {
+  --t0: 0; --t1: 0; --t2: 0; --t3: 0; --t4: 0; --t5: 0; --t6: 0; --t7: 0; --t8: 0; --t9: 0; --t10: 0; --t11: 0; --t12: 0; --t13: 0; --t14: 0; --t15: 0; --t16: 0; --t17: 0; --t18: 0; --t19: 0; --t20: 0; --t21: 0; --t22: 0; --t23: 0; --t24: 0; --t25: 0; --t26: 0; --t27: 0;
+  clip-path: polygon(calc(var(--t0) * 5.18%) 0%, calc(var(--t1) * 3.91%) 3.7%, calc(var(--t2) * 3.17%) 7.41%, calc(var(--t3) * 3%) 11.11%, calc(var(--t4) * 3.34%) 14.81%, calc(var(--t5) * 4.11%) 18.52%, calc(var(--t6) * 5.19%) 22.22%, calc(var(--t7) * 6.46%) 25.93%, calc(var(--t8) * 7.76%) 29.63%, calc(var(--t9) * 9.02%) 33.33%, calc(var(--t10) * 10.15%) 37.04%, calc(var(--t11) * 11.13%) 40.74%, calc(var(--t12) * 11.95%) 44.44%, calc(var(--t13) * 12.66%) 48.15%, calc(var(--t14) * 13.3%) 51.85%, calc(var(--t15) * 13.94%) 55.56%, calc(var(--t16) * 14.6%) 59.26%, calc(var(--t17) * 15.3%) 62.96%, calc(var(--t18) * 16.02%) 66.67%, calc(var(--t19) * 16.7%) 70.37%, calc(var(--t20) * 17.25%) 74.07%, calc(var(--t21) * 17.59%) 77.78%, calc(var(--t22) * 17.6%) 81.48%, calc(var(--t23) * 17.21%) 85.19%, calc(var(--t24) * 16.37%) 88.89%, calc(var(--t25) * 15.07%) 92.59%, calc(var(--t26) * 13.37%) 96.3%, calc(var(--t27) * 11.37%) 100%, calc(88.63% + var(--t27) * 11.37%) 100%, calc(86.63% + var(--t26) * 13.37%) 96.3%, calc(84.93% + var(--t25) * 15.07%) 92.59%, calc(83.63% + var(--t24) * 16.37%) 88.89%, calc(82.79% + var(--t23) * 17.21%) 85.19%, calc(82.4% + var(--t22) * 17.6%) 81.48%, calc(82.41% + var(--t21) * 17.59%) 77.78%, calc(82.75% + var(--t20) * 17.25%) 74.07%, calc(83.3% + var(--t19) * 16.7%) 70.37%, calc(83.98% + var(--t18) * 16.02%) 66.67%, calc(84.7% + var(--t17) * 15.3%) 62.96%, calc(85.4% + var(--t16) * 14.6%) 59.26%, calc(86.06% + var(--t15) * 13.94%) 55.56%, calc(86.7% + var(--t14) * 13.3%) 51.85%, calc(87.34% + var(--t13) * 12.66%) 48.15%, calc(88.05% + var(--t12) * 11.95%) 44.44%, calc(88.87% + var(--t11) * 11.13%) 40.74%, calc(89.85% + var(--t10) * 10.15%) 37.04%, calc(90.98% + var(--t9) * 9.02%) 33.33%, calc(92.24% + var(--t8) * 7.76%) 29.63%, calc(93.54% + var(--t7) * 6.46%) 25.93%, calc(94.81% + var(--t6) * 5.19%) 22.22%, calc(95.89% + var(--t5) * 4.11%) 18.52%, calc(96.66% + var(--t4) * 3.34%) 14.81%, calc(97% + var(--t3) * 3%) 11.11%, calc(96.83% + var(--t2) * 3.17%) 7.41%, calc(96.09% + var(--t1) * 3.91%) 3.7%, calc(94.82% + var(--t0) * 5.18%) 0%);
+  transition:
+    transform .85s cubic-bezier(.65,0,.25,1),
+    padding .85s cubic-bezier(.65,0,.25,1),
+    --t0 .85s cubic-bezier(.65,0,.25,1) 0.148s,
+    --t1 .85s cubic-bezier(.65,0,.25,1) 0.124s,
+    --t2 .85s cubic-bezier(.65,0,.25,1) 0.099s,
+    --t3 .85s cubic-bezier(.65,0,.25,1) 0.106s,
+    --t4 .85s cubic-bezier(.65,0,.25,1) 0.098s,
+    --t5 .85s cubic-bezier(.65,0,.25,1) 0.043s,
+    --t6 .85s cubic-bezier(.65,0,.25,1) 0s,
+    --t7 .85s cubic-bezier(.65,0,.25,1) 0.026s,
+    --t8 .85s cubic-bezier(.65,0,.25,1) 0.086s,
+    --t9 .85s cubic-bezier(.65,0,.25,1) 0.107s,
+    --t10 .85s cubic-bezier(.65,0,.25,1) 0.098s,
+    --t11 .85s cubic-bezier(.65,0,.25,1) 0.114s,
+    --t12 .85s cubic-bezier(.65,0,.25,1) 0.146s,
+    --t13 .85s cubic-bezier(.65,0,.25,1) 0.13s,
+    --t14 .85s cubic-bezier(.65,0,.25,1) 0.062s,
+    --t15 .85s cubic-bezier(.65,0,.25,1) 0.016s,
+    --t16 .85s cubic-bezier(.65,0,.25,1) 0.034s,
+    --t17 .85s cubic-bezier(.65,0,.25,1) 0.062s,
+    --t18 .85s cubic-bezier(.65,0,.25,1) 0.058s,
+    --t19 .85s cubic-bezier(.65,0,.25,1) 0.059s,
+    --t20 .85s cubic-bezier(.65,0,.25,1) 0.108s,
+    --t21 .85s cubic-bezier(.65,0,.25,1) 0.16s,
+    --t22 .85s cubic-bezier(.65,0,.25,1) 0.146s,
+    --t23 .85s cubic-bezier(.65,0,.25,1) 0.087s,
+    --t24 .85s cubic-bezier(.65,0,.25,1) 0.057s,
+    --t25 .85s cubic-bezier(.65,0,.25,1) 0.065s,
+    --t26 .85s cubic-bezier(.65,0,.25,1) 0.055s,
+    --t27 .85s cubic-bezier(.65,0,.25,1) 0.02s;
+}
+
+.auth-page .sliding-auth[data-mode="signup"] .account-curtain {
+  --t0: 1; --t1: 1; --t2: 1; --t3: 1; --t4: 1; --t5: 1; --t6: 1; --t7: 1; --t8: 1; --t9: 1; --t10: 1; --t11: 1; --t12: 1; --t13: 1; --t14: 1; --t15: 1; --t16: 1; --t17: 1; --t18: 1; --t19: 1; --t20: 1; --t21: 1; --t22: 1; --t23: 1; --t24: 1; --t25: 1; --t26: 1; --t27: 1;
+}

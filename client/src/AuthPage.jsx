@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import "./AuthPage.css";
+import "./LoginUI.css";
 
 function TaviroLogo({ className = "" }) {
   return (
@@ -56,17 +57,21 @@ function EyeIcon({ visible }) {
   );
 }
 
-function AccountCurtain({ signup, onSwitch, disabled }) {
+function AccountCurtain({ signup }) {
   return (
-    <aside className="account-curtain">
-      <div className="curtain-orbits" aria-hidden="true"><i /><i /><i /></div>
-      <div className="curtain-content">
-        <h2>{signup ? "Welcome back." : "New to Taviro?"}</h2>
-        <p>{signup ? "Sign in to pick up your last conversation." : "Create an account to start your first conversation."}</p>
-        <button type="button" onClick={onSwitch} disabled={disabled}>
-          {signup ? "← Sign in" : "Create account →"}
-        </button>
+    <aside className="account-curtain" aria-hidden="true">
+      <div className="curtain-globe">
+        <i className="globe-ring globe-ring-one" />
+        <i className="globe-ring globe-ring-two" />
+        <span className="globe-orb" />
+        <span className="globe-chip globe-chip-a">✦ Chat</span>
+        <span className="globe-chip globe-chip-b">▧ Images</span>
+        <span className="globe-chip globe-chip-c">‹/› Code</span>
       </div>
+      <p className="curtain-caption">
+        {signup ? "Welcome back." : "Your personal AI workspace."}
+      </p>
+      <p className="curtain-foot">© 2026 Taviro AI</p>
     </aside>
   );
 }
@@ -340,7 +345,7 @@ export default function AuthPage() {
 
       <section className="auth-layout sliding-auth" data-mode={mode}>
         <div className="auth-form-panel">
-          <div className="auth-form-inner">
+          <div className="auth-form-inner" key={mode}>
 
 
             <h1>
@@ -572,9 +577,12 @@ export default function AuthPage() {
           </div>
         </div>
 
-        <AccountCurtain signup={mode === "signup"} disabled={loading}
-          onSwitch={() => changeMode(mode === "signup" ? "signin" : "signup")} />
+        <AccountCurtain signup={mode === "signup"} />
       </section>
+
+      <p className="auth-made-by">
+        Made by <span>Harsh Raj</span>
+      </p>
     </main>
   );
 }
