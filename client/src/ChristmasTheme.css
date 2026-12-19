@@ -1,0 +1,220 @@
+/* =========================================================
+   TAVIRO AI - LOGIN PAGE CHRISTMAS THEME
+   Green festive colours, snowy panel with a Christmas tree,
+   gifts and falling snow. Loaded after LoginUI.css, so it
+   only recolours the login page; layout and animation stay.
+========================================================= */
+
+/* ----- page ----- */
+
+.auth-page.auth-premium,
+.auth-page.auth-premium.auth-light {
+  background:
+    radial-gradient(ellipse at 12% 10%, rgba(120, 190, 150, 0.5), transparent 46%),
+    radial-gradient(ellipse at 92% 94%, rgba(20, 70, 46, 0.65), transparent 50%),
+    linear-gradient(145deg, #3d7a59, #2f6548 58%, #285a3f);
+}
+
+.auth-page.auth-premium::before,
+.auth-page.auth-premium::after {
+  background: radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.03) 70%);
+}
+
+.auth-page.auth-premium .auth-brand,
+.auth-page.auth-premium .auth-brand > span {
+  color: #ffffff;
+}
+
+.auth-page.auth-premium .auth-brand > span strong {
+  color: #b9f2d0;
+}
+
+.auth-page.auth-premium .auth-logo-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 14px rgba(8, 40, 24, 0.35));
+}
+
+.auth-page.auth-premium .auth-theme {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(15, 55, 36, 0.4);
+}
+
+/* ----- card ----- */
+
+.auth-page.auth-premium .sliding-auth {
+  --auth-text: #ffffff;
+  --auth-muted: #cfe6d9;
+  --auth-border: rgba(255, 255, 255, 0.24);
+  --auth-input: rgba(10, 44, 28, 0.35);
+
+  border-color: rgba(255, 255, 255, 0.18);
+  background:
+    radial-gradient(ellipse at 90% 0%, rgba(90, 170, 125, 0.3), transparent 55%),
+    linear-gradient(150deg, #326a4b, #2a5a40 70%);
+  box-shadow:
+    0 40px 100px rgba(8, 36, 22, 0.5),
+    0 0 50px rgba(120, 200, 150, 0.12);
+}
+
+.auth-page .sliding-auth .auth-form-inner h1 {
+  color: #ffffff;
+}
+
+.auth-page .sliding-auth .auth-form label {
+  color: #f1fbf5;
+}
+
+.auth-page .sliding-auth .auth-form input::placeholder {
+  color: #9fc4b0;
+}
+
+.auth-page .sliding-auth .auth-form input:not([type="checkbox"]):focus {
+  border-color: #9be8bd;
+  box-shadow: 0 0 0 3px rgba(155, 232, 189, 0.2);
+}
+
+.auth-page .sliding-auth .auth-inline-link,
+.auth-page .sliding-auth .auth-switch button {
+  color: #b9f2d0;
+}
+
+.auth-page .sliding-auth .auth-submit {
+  color: #ffffff;
+  background: linear-gradient(100deg, #cf3d3d, #e0564a 55%, #c7353a);
+  box-shadow: 0 10px 26px rgba(190, 40, 45, 0.38);
+}
+
+.auth-page .sliding-auth .auth-submit:hover:not(:disabled) {
+  box-shadow: 0 14px 32px rgba(210, 60, 60, 0.5);
+}
+
+.auth-page .sliding-auth .auth-form input[type="checkbox"] {
+  accent-color: #e0564a;
+}
+
+/* ----- snowy panel ----- */
+
+.auth-page .sliding-auth .account-curtain {
+  gap: 14px;
+  color: #1f5238;
+  background:
+    radial-gradient(circle at 24% 14%, #ffffff 0, #f6faf7 45%, #e6f1ea 100%);
+}
+
+.xmas-scene {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: min(100%, 340px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 18px 30px rgba(31, 82, 56, 0.18));
+}
+
+.curtain-caption {
+  position: relative;
+  z-index: 1;
+  color: #1f5238;
+  font-size: 20px;
+}
+
+.curtain-foot {
+  z-index: 1;
+  color: rgba(31, 82, 56, 0.6);
+}
+
+.snowfall {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowfall i {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #cfe6d8;
+  box-shadow: 0 0 6px rgba(160, 205, 180, 0.7);
+  opacity: 0.9;
+  animation: xmas-snow linear infinite;
+}
+
+@keyframes xmas-snow {
+  0% { transform: translate3d(0, -12px, 0); }
+  50% { transform: translate3d(14px, 50vh, 0); }
+  100% { transform: translate3d(-8px, 105vh, 0); }
+}
+
+.xmas-star {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: xmas-twinkle 2.4s ease-in-out infinite;
+}
+
+.xmas-bulb {
+  animation: xmas-glow 2.2s ease-in-out infinite;
+}
+
+.xmas-bulb-b { animation-delay: -0.7s; }
+.xmas-bulb-c { animation-delay: -1.4s; }
+
+.xmas-float {
+  animation: xmas-bob 4.5s ease-in-out infinite;
+}
+
+.xmas-snowman {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: xmas-sway 5s ease-in-out infinite;
+}
+
+@keyframes xmas-twinkle {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(255, 207, 74, 0)); }
+  50% { transform: scale(1.14); filter: drop-shadow(0 0 8px rgba(255, 207, 74, 0.9)); }
+}
+
+@keyframes xmas-glow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes xmas-bob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-9px) rotate(3deg); }
+}
+
+@keyframes xmas-sway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50% { transform: rotate(1.5deg); }
+}
+
+/* ----- footer line ----- */
+
+.auth-page .auth-made-by,
+.auth-page.auth-light .auth-made-by {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.auth-page .auth-made-by span,
+.auth-page.auth-light .auth-made-by span {
+  color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall i,
+  .xmas-star,
+  .xmas-bulb,
+  .xmas-float,
+  .xmas-snowman {
+    animation: none !important;
+  }
+}

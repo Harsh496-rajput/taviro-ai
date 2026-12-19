@@ -199,56 +199,12 @@ async function prepareImage(file) {
 }
 function TaviroLogo({ className = "" }) {
   return (
-    <svg
+    <img
       className={`taviro-custom-logo ${className}`}
-      viewBox="0 0 48 48"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      role="img"
-      aria-label="Taviro logo"
-    >
-      <defs>
-        <linearGradient
-          id="taviroNeonPurple"
-          x1="5"
-          y1="4"
-          x2="43"
-          y2="44"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#E7B5FF" />
-          <stop offset="45%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#5425F5" />
-        </linearGradient>
-        <filter id="taviroGlow" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="1.2" />
-        </filter>
-      </defs>
-      {/* Black rounded-square background */}
-      <rect width="48" height="48" rx="13" fill="#000000" />
-      {/* Neon purple T */}
-      <path
-        d="M9 10H39L34 18H28L23 39H15L20 18H5L9 10Z"
-        fill="url(#taviroNeonPurple)"
-      />
-      {/* Orbit glow */}
-      <path
-        d="M8 27C15 34 29 31 40 20C35 34 19 40 8 33C5 31 5 29 8 27Z"
-        fill="#A855F7"
-        opacity="0.35"
-        filter="url(#taviroGlow)"
-      />
-      {/* Orbit swoosh */}
-      <path
-        d="M8 27C15 34 29 31 40 20C35 34 19 40 8 33C5 31 5 29 8 27Z"
-        fill="url(#taviroNeonPurple)"
-      />
-      {/* Sparkle */}
-      <path
-        d="M37 6L39 10L43 12L39 14L37 18L35 14L31 12L35 10L37 6Z"
-        fill="#E9C7FF"
-      />
-    </svg>
+      src="/taviro-logo.png"
+      alt="Taviro AI logo"
+      draggable="false"
+    />
   );
 }
 function ClipIcon() {
