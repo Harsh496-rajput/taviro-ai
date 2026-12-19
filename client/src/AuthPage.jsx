@@ -56,54 +56,16 @@ function EyeIcon({ visible }) {
   );
 }
 
-function AssistantPreview() {
+function AccountCurtain({ signup, onSwitch, disabled }) {
   return (
-    <aside className="auth-showcase" aria-label="Taviro AI preview">
-      <div className="showcase-topline">
-        <span className="showcase-status"><i /> TAVIRO AI ONLINE</span>
-        <span className="showcase-version">YOUR AI WORKSPACE</span>
-      </div>
-
-      <div className="showcase-orb-wrap" aria-hidden="true">
-        <div className="showcase-orb-halo" />
-        <div className="showcase-orb">
-          <span className="orb-shine" />
-          <span className="orb-core">✦</span>
-        </div>
-        <div className="orb-ring orb-ring-one" />
-        <div className="orb-ring orb-ring-two" />
-      </div>
-
-      <div className="showcase-copy">
-        <span className="showcase-kicker">MEET YOUR NEW AI PARTNER</span>
-        <h2>What can I help you with?</h2>
-        <p>Think clearly. Create boldly. Get more done with Taviro.</p>
-      </div>
-
-      <div className="showcase-chips">
-        <span>✧ Brainstorm</span>
-        <span>⌘ Coding</span>
-        <span>↗ Research</span>
-        <span>✎ Writing</span>
-      </div>
-
-      <div className="showcase-chat">
-        <div className="showcase-chat-heading">
-          <span className="mini-orb">✦</span>
-          <span>Taviro Assistant</span>
-          <span className="chat-live">Ready</span>
-        </div>
-        <div className="preview-bubble">
-          Hey there! What are we creating today?
-        </div>
-        <div className="preview-prompt">
-          <span>Ask me anything...</span>
-          <span className="preview-send">↑</span>
-        </div>
-      </div>
-
-      <div className="showcase-footnote">
-        <span>✦</span> One workspace. Endless possibilities.
+    <aside className="account-curtain">
+      <div className="curtain-orbits" aria-hidden="true"><i /><i /><i /></div>
+      <div className="curtain-content">
+        <h2>{signup ? "Welcome back." : "New to Taviro?"}</h2>
+        <p>{signup ? "Sign in to pick up your last conversation." : "Create an account to start your first conversation."}</p>
+        <button type="button" onClick={onSwitch} disabled={disabled}>
+          {signup ? "← Sign in" : "Create account →"}
+        </button>
       </div>
     </aside>
   );
@@ -376,12 +338,10 @@ export default function AuthPage() {
         </button>
       </header>
 
-      <section className="auth-layout">
+      <section className="auth-layout sliding-auth" data-mode={mode}>
         <div className="auth-form-panel">
           <div className="auth-form-inner">
-            <div className="auth-eyebrow">
-              <span>✦</span> YOUR SPACE TO THINK
-            </div>
+
 
             <h1>
               {mode === "signup"
@@ -395,31 +355,7 @@ export default function AuthPage() {
                 : "Sign in to continue your conversations with Taviro AI."}
             </p>
 
-            <div
-              className="auth-mode-tabs"
-              role="tablist"
-              aria-label="Account access"
-            >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "signin"}
-                className={mode === "signin" ? "active" : ""}
-                onClick={() => changeMode("signin")}
-              >
-                Sign in
-              </button>
 
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "signup"}
-                className={mode === "signup" ? "active" : ""}
-                onClick={() => changeMode("signup")}
-              >
-                Create account
-              </button>
-            </div>
 
             <form className="auth-form" onSubmit={handleSubmit}>
               {mode === "signup" && (
@@ -632,21 +568,12 @@ export default function AuthPage() {
               </button>
             </div>
 
-            <div className="auth-trust">
-              <span>⌑</span>
-              Your account is protected by secure authentication.
-            </div>
 
-            <footer className="auth-footer">
-              <p>Your space to think, create and explore.</p>
-              <p className="auth-made-by">
-                Made by <span>Harsh Raj</span> ✦
-              </p>
-            </footer>
           </div>
         </div>
 
-        <AssistantPreview />
+        <AccountCurtain signup={mode === "signup"} disabled={loading}
+          onSwitch={() => changeMode(mode === "signup" ? "signin" : "signup")} />
       </section>
     </main>
   );
