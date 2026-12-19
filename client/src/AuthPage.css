@@ -1072,3 +1072,55 @@
 }
 .auth-social-row button:disabled { cursor: not-allowed; opacity: .68; }
 .auth-social small { display: block; margin-top: 9px; line-height: 1.4; font-size: 12px; }
+
+/* The form and its angled companion travel between equal tracks. */
+.sliding-auth {
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(980px, 100%);
+  background: var(--auth-card);
+}
+.sliding-auth .auth-form-panel {
+  grid-area: 1 / 1;
+  align-items: center;
+  background: transparent;
+  transition: transform .56s cubic-bezier(.65,0,.25,1);
+}
+.account-curtain {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  grid-area: 1 / 2;
+  display: grid;
+  align-content: center;
+  padding: clamp(36px, 5vw, 76px);
+  color: white;
+  background: radial-gradient(ellipse at top right, #a783de, transparent 65%), linear-gradient(145deg,#76559c,#4a326d);
+  clip-path: polygon(0 0,100% 0,100% 100%,12% 100%);
+  transition: transform .56s cubic-bezier(.65,0,.25,1), clip-path .56s ease;
+}
+.sliding-auth[data-mode="signup"] .account-curtain {
+  transform: translateX(-100%);
+  clip-path: polygon(0 0,88% 0,100% 100%,0 100%);
+}
+.sliding-auth[data-mode="signup"] .auth-form-panel { transform: translateX(100%); }
+.curtain-orbits { position:absolute; width:90%; aspect-ratio:1; right:-32%; top:-22%; z-index:-1; transform:rotate(-30deg); }
+.curtain-orbits i { position:absolute; inset:0; border:1px solid #ffffff50; border-radius:50%; }
+.curtain-orbits i:nth-child(2) { inset:8%; }
+.curtain-orbits i:nth-child(3) { inset:16%; }
+.curtain-content h2 { color:white; font-size:clamp(30px,3vw,44px); letter-spacing:-.055em; margin:0; }
+.curtain-content p { max-width:26ch; margin:12px 0 24px; line-height:1.5; color:#faf5ff; }
+.curtain-content button { background:white; color:#493062; border:0; border-radius:9px; padding:12px 18px; font-weight:700; cursor:pointer; }
+@media (max-width:820px) {
+  .sliding-auth { grid-template-columns:1fr; width:min(540px,100%); }
+  .sliding-auth .auth-form-panel { grid-area:2 / 1; }
+  .sliding-auth .account-curtain { grid-area:1 / 1; padding:22px; clip-path:none; }
+  .sliding-auth[data-mode="signup"] .account-curtain,
+  .sliding-auth[data-mode="signup"] .auth-form-panel { transform:none; clip-path:none; }
+  .curtain-content { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .curtain-content h2 { font-size:22px; }
+  .curtain-content p { display:none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .sliding-auth .auth-form-panel, .sliding-auth .account-curtain { transition:none; }
+}
