@@ -14,8 +14,8 @@
 
 .welcome-orb { display: none; }
 .taviro-orb {
-  display: block; margin: 0 auto; width: min(70vw, 300px, 38vh); height: auto; aspect-ratio: 1;
-  filter: drop-shadow(0 24px 40px rgba(122, 82, 255, 0.45));
+  display: block; margin: 0 auto; width: min(94vw, 520px, 72vh); height: auto; aspect-ratio: 300 / 170;
+  filter: drop-shadow(0 26px 44px rgba(122, 82, 255, 0.5));
   animation: tvFloat 6s ease-in-out infinite;
 }
 @keyframes tvFloat { 50% { transform: translateY(-12px) scale(1.03); } }
