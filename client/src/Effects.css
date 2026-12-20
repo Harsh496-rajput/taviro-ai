@@ -1,0 +1,38 @@
+/* 3D orb, drifting background glow and word-by-word heading reveal */
+.welcome-screen { position: relative; isolation: isolate; }
+.welcome-screen::after {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 45%;
+  width: min(900px, 120vw); height: min(640px, 90vh); transform: translate(-50%, -50%);
+  background:
+    radial-gradient(40% 35% at 28% 25%, rgba(154, 107, 255, 0.45), transparent 70%),
+    radial-gradient(35% 30% at 78% 35%, rgba(94, 230, 214, 0.30), transparent 70%),
+    radial-gradient(45% 40% at 50% 85%, rgba(108, 61, 240, 0.30), transparent 70%);
+  filter: blur(34px); pointer-events: none;
+  animation: tvDrift 14s ease-in-out infinite alternate;
+}
+@keyframes tvDrift { to { transform: translate(-46%, -48%) rotate(8deg) scale(1.1); } }
+
+.welcome-orb { display: none; }
+.taviro-orb {
+  display: block; margin: 0 auto; width: min(70vw, 300px, 38vh); height: auto; aspect-ratio: 1;
+  filter: drop-shadow(0 24px 40px rgba(122, 82, 255, 0.45));
+  animation: tvFloat 6s ease-in-out infinite;
+}
+@keyframes tvFloat { 50% { transform: translateY(-12px) scale(1.03); } }
+
+.tv-word {
+  display: inline-block; opacity: 0;
+  animation: tvWord 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+@keyframes tvWord {
+  from { opacity: 0; transform: translateY(16px); filter: blur(8px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.welcome-chips { animation: tvUp 0.7s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes tvUp { from { opacity: 0; transform: translateY(18px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-screen::after, .taviro-orb, .tv-word, .welcome-chips {
+    animation: none !important; opacity: 1; transform: none; filter: none;
+  }
+}
