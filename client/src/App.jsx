@@ -5,6 +5,8 @@ import { supabase } from "../supabaseClient";
 import AuthPage from "./AuthPage";
 import "./App.css";
 import "./ChatUI.css";
+import "./Effects.css";
+import TaviroOrb from "./TaviroOrb";
 const API_URL = "https://taviro-ai.onrender.com/api/chat";
 const THEME_KEY = "taviro-theme";
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
@@ -804,8 +806,18 @@ export default function App() {
           <div className="messages-viewport" ref={viewportRef}>
             {messages.length === 0 ? (
               <div className="welcome-screen">
-                <div className="welcome-orb" aria-hidden="true" />
-                <h1>Ready to Create Something New?</h1>
+                <TaviroOrb />
+                <h1>
+                  {"Ready to Create Something New?".split(" ").map((word, index) => (
+                    <span
+                      key={word + index}
+                      className="tv-word"
+                      style={{ animationDelay: `${0.12 + index * 0.09}s` }}
+                    >
+                      {word}{" "}
+                    </span>
+                  ))}
+                </h1>
               </div>
             ) : (
               <div className="message-list">
