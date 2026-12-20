@@ -809,12 +809,13 @@ export default function App() {
                 <TaviroOrb />
                 <h1>
                   {"Ready to Create Something New?".split(" ").map((word, index) => (
-                    <span
-                      key={word + index}
-                      className="tv-word"
-                      style={{ animationDelay: `${0.12 + index * 0.09}s` }}
-                    >
-                      {word}{" "}
+                    <span key={word + index}>
+                      <span
+                        className="tv-word"
+                        style={{ animationDelay: `${0.12 + index * 0.09}s` }}
+                      >
+                        {word}
+                      </span>{" "}
                     </span>
                   ))}
                 </h1>
