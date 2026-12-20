@@ -229,6 +229,21 @@ const QUICK_CHIPS = [
   { label: "Brainstorm", icon: "✧", prompt: "Brainstorm ideas with me about: " },
   { label: "Make a plan", icon: "▤", prompt: "Help me make a clear step-by-step plan for: " },
 ];
+const MARQUEE_ROWS = [
+  QUICK_CHIPS,
+  [
+    { label: "Write an email", icon: "✉", prompt: "Help me write an email. Ask me who it is for and what I need." },
+    { label: "Explain a topic", icon: "✧", prompt: "Explain this topic in simple steps: " },
+    { label: "Debug my code", icon: "‹/›", prompt: "Help me find and fix the bug in this code: " },
+    { label: "Plan my day", icon: "▤", prompt: "Help me plan my day. Ask me about my tasks and time." },
+  ],
+  [
+    { label: "Give me ideas", icon: "✧", prompt: "Give me ten fresh ideas about: " },
+    { label: "Help me study", icon: "▤", prompt: "Help me study. Ask me the subject and my exam date." },
+    { label: "Translate a text", icon: "⇄", prompt: "Translate this text for me: " },
+    { label: "Quiz me", icon: "?", prompt: "Quiz me with 5 questions about: " },
+  ],
+];
 const TOOL_CARDS = [
   { title: "Image Generator", tag: "Create Image", icon: "▧", text: "Create high-quality images instantly from text.", prompt: "Help me create an image. Ask me what image I want." },
   { title: "AI Presentation", tag: "Make Slides", icon: "▤", text: "Turn ideas into engaging, professional presentations.", prompt: "Help me plan a presentation. Ask me about the topic and the audience." },
@@ -901,18 +916,28 @@ export default function App() {
           <div className="composer-wrap">
             {messages.length === 0 && (
               <div className="welcome-chips">
-                {QUICK_CHIPS.map((chip) => (
-                  <button
-                    type="button"
-                    className="welcome-chip"
-                    key={chip.label}
-                    onClick={() => {
-                      setInput(chip.prompt);
-                      inputRef.current?.focus();
-                    }}
+                {MARQUEE_ROWS.map((row, rowIndex) => (
+                  <div
+                    className={`tv-row ${rowIndex === 1 ? "tv-row-rev" : ""}`}
+                    key={rowIndex}
+                    style={rowIndex === 2 ? { animationDuration: "46s" } : undefined}
                   >
-                    {chip.label} <span aria-hidden="true">{chip.icon}</span>
-                  </button>
+                    {[...row, ...row, ...row, ...row].map((chip, chipIndex) => (
+                      <button
+                        type="button"
+                        className="welcome-chip"
+                        key={chip.label + chipIndex}
+                        aria-hidden={chipIndex >= row.length ? "true" : undefined}
+                        tabIndex={chipIndex >= row.length ? -1 : undefined}
+                        onClick={() => {
+                          setInput(chip.prompt);
+                          inputRef.current?.focus();
+                        }}
+                      >
+                        {chip.label} <span aria-hidden="true">{chip.icon}</span>
+                      </button>
+                    ))}
+                  </div>
                 ))}
               </div>
             )}

@@ -14,8 +14,8 @@
 
 .welcome-orb { display: none; }
 .taviro-orb {
-  display: block; margin: 0 auto; width: min(94vw, 520px, 72vh); height: auto; aspect-ratio: 300 / 170;
-  filter: drop-shadow(0 26px 44px rgba(122, 82, 255, 0.5));
+  display: block; margin: 0 auto; width: min(70vw, 300px, 38vh); height: auto; aspect-ratio: 1;
+  filter: drop-shadow(0 24px 40px rgba(122, 82, 255, 0.45));
   animation: tvFloat 6s ease-in-out infinite;
 }
 @keyframes tvFloat { 50% { transform: translateY(-12px) scale(1.03); } }
@@ -28,11 +28,21 @@
   from { opacity: 0; transform: translateY(16px); filter: blur(8px); }
   to { opacity: 1; transform: none; filter: none; }
 }
-.welcome-chips { animation: tvUp 0.7s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.app-shell.taviro-ui .welcome-chips {
+  display: flex; flex-direction: column; flex-wrap: nowrap; gap: 10px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  animation: tvUp 0.7s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.tv-row { display: flex; width: max-content; animation: tvMarquee 42s linear infinite; }
+.tv-row-rev { animation-direction: reverse; animation-duration: 50s; }
+.tv-row:hover { animation-play-state: paused; }
+.tv-row .welcome-chip { flex: none; margin-right: 10px; white-space: nowrap; }
+@keyframes tvMarquee { to { transform: translateX(-50%); } }
 @keyframes tvUp { from { opacity: 0; transform: translateY(18px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .welcome-screen::after, .taviro-orb, .tv-word, .welcome-chips {
+  .welcome-screen::after, .taviro-orb, .tv-word, .welcome-chips, .tv-row {
     animation: none !important; opacity: 1; transform: none; filter: none;
   }
 }
