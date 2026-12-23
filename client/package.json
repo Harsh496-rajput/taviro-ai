@@ -1,4 +1,3 @@
-
 {
   "name": "client",
   "private": true,
@@ -9,7 +8,8 @@
     "build": "vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "start": "node server.cjs"
+    "start": "node server.cjs",
+    "test": "node --test security.test.cjs chatStorage.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

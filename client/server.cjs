@@ -5,7 +5,14 @@ const express = require("express");
 const cors = require("cors");
 const OpenAI = require("openai");
 
+const { createGuard } = require("./security.cjs");
 const app = express();
+app.disable("x-powered-by");
+app.use((_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  next();
+});
 const PORT = Number(process.env.PORT) || 3001;
 
 const MAX_IMAGE_LENGTH = Math.floor(4.5 * 1024 * 1024);
@@ -56,7 +63,8 @@ app.use(
   })
 );
 
-app.use(express.json({ limit: "30mb" }));
+app.use("/api/chat", createGuard());
+app.use(express.json({ limit: "5mb" }));
 
 const apiKey = process.env.OPENAI_API_KEY;
 
@@ -141,6 +149,7 @@ app.get("/api/health", (_req, res) => {
     message: "Taviro AI backend is running",
     serverTime: new Date().toISOString(),
     liveContext: true,
+    securityRevision: "2026-12-auth1",
     aiConfigured: Boolean(ai),
   });
 });
@@ -320,7 +329,7 @@ app.post("/api/chat", async (req, res) => {
     });
   } catch (error) {
     console.error("[Taviro AI] Request failed:", {
-      message: error?.message || "Unknown error",
+      message: "Upstream request failed",
       status: error?.status,
       code: error?.code,
       elapsedMs: Date.now() - requestStartedAt,
@@ -341,9 +350,9 @@ app.post("/api/chat", async (req, res) => {
       error:
         status === 504
           ? "The AI request timed out. Please try again."
-          : error?.message || "Unable to get an AI response.",
+          : "Unable to get an AI response. Please try again.",
       status,
-      code: error?.code || "unknown",
+      code: "upstream_error",
     });
   }
 });

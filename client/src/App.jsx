@@ -3,6 +3,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { supabase } from "../supabaseClient";
 import AuthPage from "./AuthPage";
+import { serializableChats, clearLocalChats } from "./chatStorage";
 import "./App.css";
 import "./ChatUI.css";
 import "./Effects.css";
@@ -21,9 +22,9 @@ function loadChats(key) {
   try {
     const data = JSON.parse(localStorage.getItem(key) || "[]");
     if (!Array.isArray(data)) return [];
-    return data.filter(
+    return serializableChats(data.filter(
       (chat) => chat && chat.id && Array.isArray(chat.messages)
-    );
+    ));
   } catch {
     return [];
   }
@@ -253,6 +254,9 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [chats, setChats] = useState([]);
+  const [chatsOwner, setChatsOwner] = useState(null);
+  const [privateMode, setPrivateMode] = useState(false);
+  const requestAbort = useRef(null);
   const [activeId, setActiveId] = useState(null);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -316,6 +320,7 @@ export default function App() {
       });
     const { data } = supabase.auth.onAuthStateChange(
       (_event, nextSession) => {
+        if (_event === "SIGNED_OUT") { requestRef.current += 1; requestAbort.current?.abort(); }
         setSession(nextSession || null);
         setAuthReady(true);
       }
@@ -327,6 +332,11 @@ export default function App() {
   }, []);
   // Load the signed-in user's chat history
   useEffect(() => {
+    requestRef.current += 1;
+    requestAbort.current?.abort();
+    setLoading(false);
+    setPrivateMode(false);
+    setChatsOwner(storageKey);
     if (!storageKey) {
       setChats([]);
       setActiveId(null);
@@ -343,15 +353,15 @@ export default function App() {
   }, [storageKey]);
   // Save chat history
   useEffect(() => {
-    if (!storageKey || !chats.length) return;
+    if (!storageKey || chatsOwner !== storageKey || privateMode) return;
     try {
-      localStorage.setItem(storageKey, JSON.stringify(chats));
+      localStorage.setItem(storageKey, JSON.stringify(serializableChats(chats)));
     } catch {
       setError(
         "Chat history save nahi ho paayi. Browser storage full hai; purane chats delete karke try karo."
       );
     }
-  }, [chats, storageKey]);
+  }, [chats, storageKey, chatsOwner, privateMode]);
   useEffect(() => {
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
@@ -565,6 +575,9 @@ export default function App() {
       recognitionRef.current = null;
       setIsListening(false);
     }
+    requestAbort.current?.abort();
+    const controller = new AbortController();
+    requestAbort.current = controller;
     const requestId = ++requestRef.current;
     const current = chats.find((chat) => chat.id === chatId);
     if (!current) return;
@@ -589,9 +602,13 @@ export default function App() {
       messages: [...chat.messages, userMessage],
     }));
     try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.access_token) throw new Error("Please sign in again.");
+      if (requestId !== requestRef.current) return;
       const response = await fetch(API_URL, {
+        signal: controller.signal,
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionData.session.access_token}` },
         body: JSON.stringify({
           message:
             text || "Please describe this image and help me understand it.",
@@ -669,7 +686,34 @@ export default function App() {
       setProfileSaving(false);
     }
   }
+  function clearHistory() {
+    if (!window.confirm("Delete this account's saved chats on this device? This cannot be undone.")) return;
+    try {
+      clearLocalChats(localStorage, storageKey);
+      requestRef.current += 1;
+      requestAbort.current?.abort();
+      setLoading(false);
+      const empty = newChat();
+      setChats([empty]); setActiveId(empty.id);
+      setInput(""); setSelectedImage(null); setError("");
+    } catch { setError("Could not clear browser storage. Clear this site's data in browser settings."); }
+  }
+  function togglePrivateMode() {
+    if (loading) return;
+    // Keep existing saved chats intact. Temporary chats never enter persistent storage.
+    const next = !privateMode;
+    const saved = next ? [newChat()] : loadChats(storageKey);
+    if (!saved.length) saved.push(newChat());
+    setChats(saved); setActiveId(saved[0].id); setPrivateMode(next);
+    setInput(""); setSelectedImage(null); setError("");
+  }
   async function signOut() {
+    requestRef.current += 1;
+    requestAbort.current?.abort();
+    setLoading(false);
+    try { clearLocalChats(localStorage, storageKey); }
+    catch { setError("Local data could not be cleared. Clear this site's data in browser settings."); return; }
+
     window.speechSynthesis?.cancel();
     recognitionRef.current?.stop();
     const { error: signOutError } = await supabase.auth.signOut();
@@ -739,6 +783,14 @@ export default function App() {
           ))}
         </div>
         <div className="sidebar-bottom">
+          <button type="button" className="theme-toggle" disabled={loading} onClick={togglePrivateMode}>
+            {privateMode ? "Temporary chat: on" : "Start temporary chat"}
+          </button>
+          <button type="button" className="theme-toggle" onClick={clearHistory}>Clear chats on this device</button>
+          <details className="privacy-note"><summary>Privacy</summary>
+            <p>Messages and images are sent to our server and AI providers (OpenRouter and the selected model; web searches may use Exa). Voice input may use your browser's speech service.</p>
+            <p>Saved chats stay in this browser. Images are not saved to history. Temporary chats are not saved. Signing out clears this account's local chats. Local deletion does not delete provider records. Avoid sensitive information.</p>
+          </details>
           <button
             type="button"
             className="theme-toggle"
@@ -766,7 +818,7 @@ export default function App() {
             </span>
           </div>
           <button className="theme-toggle" onClick={signOut}>
-            Sign out
+            Sign out & clear local chats
           </button>
         </div>
       </aside>

@@ -3885,3 +3885,7 @@ body { color: #eef4ff; }
     width: 210px;
   }
 }
+
+.privacy-note { padding: 6px 10px; font-size: 12px; line-height: 1.5; }
+.privacy-note summary { cursor: pointer; }
+.privacy-note p { margin: 8px 0; }

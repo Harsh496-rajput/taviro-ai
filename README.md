@@ -104,3 +104,13 @@ taviro-ai/
 Chat history is stored in the browser, not a shared private cloud history database. Image and model requests transit the server and external provider; avoid sending sensitive content. The deployed frontend currently uses a hardcoded hosted API URL. Review server-side access enforcement, quotas and privacy before a public multi-user rollout. The documentation update does not claim production credentials or automated integration tests were verified.
 
 [Live frontend](https://taviro-ai.vercel.app/) · [Developer portfolio](https://www.harshrajportfolio.in/)
+
+## Privacy and API access
+
+The chat server verifies the Bearer session with the fixed Supabase project before parsing chat content. The frontend supplies its session access token. `client/auth-public.json` contains only the already-public project URL and publishable key; it is not an admin credential. For another project, set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` on the backend and matching `VITE_` variables on the frontend. Never use a service-role/secret key in the client.
+
+Model quotas are 10 requests/minute and 100/hour per verified user, plus 300/hour across this server process. Authentication verification is capped at 120 requests/minute per process. Quotas reset on restart and are not shared across replicas; configure provider spend caps and a shared rate-limit store before scaling.
+
+Temporary chat is memory-only. Saved history retains text without image previews. Sign out clears this account’s local history; Clear chats deletes it explicitly. Local deletion does not erase provider/hosting records. The in-app Privacy disclosure explains external processing.
+
+Validation: `cd client && npm ci && npm test && npm run build`. Render should redeploy the same commit as the frontend; check `/api/health` reports `securityRevision: 2026-12-auth1`, then verify an unauthenticated chat POST returns 401.
