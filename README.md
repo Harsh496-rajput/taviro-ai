@@ -114,3 +114,11 @@ Model quotas are 10 requests/minute and 100/hour per verified user, plus 300/hou
 Temporary chat is memory-only. Saved history retains text without image previews. Sign out clears this account’s local history; Clear chats deletes it explicitly. Local deletion does not erase provider/hosting records. The in-app Privacy disclosure explains external processing.
 
 Validation: `cd client && npm ci && npm test && npm run build`. Render should redeploy the same commit as the frontend; check `/api/health` reports `securityRevision: 2026-12-auth1`, then verify an unauthenticated chat POST returns 401.
+
+## 3D workspace (December 2026)
+
+- Responsive login and workspace with an animated canvas intelligence core, light/dark themes and reduced-motion support.
+- Guided tools for writing, coding, learning, image analysis, research, planning, image-prompt writing and summarizing pasted transcripts/documents.
+- Chat history and temporary mode use the original storage semantics; export an open conversation as a text file, or stop an in-flight request.
+- Free offline Design Studio creates customizable poster PNGs in the browser. It is a template-based canvas editor, not a generative image model; it calls no image service or additional API.
+- Existing Supabase Auth, configured OpenRouter chat model, web-search integration, CORS, authorization, provider credentials, rate limits and backend endpoints are unchanged. OAuth providers are shown as enabled only when the existing project reports them enabled.

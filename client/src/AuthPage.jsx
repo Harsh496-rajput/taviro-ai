@@ -1,10 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
-import "./AuthPage.css";
-import "./LoginUI.css";
-import "./ChristmasTheme.css";
-import ChristmasScene, { SnowFall } from "./ChristmasScene.jsx";
+import TaviroOrb from "./TaviroOrb";
 
 function TaviroLogo({ className = "" }) {
   return (
@@ -32,19 +29,6 @@ function EyeIcon({ visible }) {
         </>
       )}
     </svg>
-  );
-}
-
-function AccountCurtain({ signup }) {
-  return (
-    <aside className="account-curtain" aria-hidden="true">
-      <SnowFall />
-      <ChristmasScene />
-      <p className="curtain-caption">
-        {signup ? "Welcome back." : "Happy Holidays from Taviro AI"}
-      </p>
-      <p className="curtain-foot">© 2026 Taviro AI</p>
-    </aside>
   );
 }
 
@@ -115,7 +99,7 @@ async function readProviders(signal) {
 export default function AuthPage() {
   const [mode, setMode] = useState("signin");
   const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => localStorage.getItem("taviro-remember-email") || "");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -126,7 +110,7 @@ export default function AuthPage() {
   const [notice, setNotice] = useState("");
 
   const [dark, setDark] = useState(
-    () => localStorage.getItem("Taviro AI-theme") !== "light"
+    () => (localStorage.getItem("taviro-theme") || localStorage.getItem("Taviro AI-theme")) !== "light"
   );
 
   const [providers, setProviders] = useState(null);
@@ -284,26 +268,20 @@ export default function AuthPage() {
     setDark(nextDark);
 
     localStorage.setItem(
-      "Taviro AI-theme",
+      "taviro-theme",
       nextDark ? "dark" : "light"
     );
   }
 
   return (
     <main
-      className={`auth-page auth-premium ${
-        dark ? "auth-dark" : "auth-light"
-      }`}
+      className={`auth ${dark ? "" : "light"}`}
     >
-      <div className="auth-ambient auth-ambient-one" />
-      <div className="auth-ambient auth-ambient-two" />
 
-      <header className="auth-header">
-        <a className="auth-brand" href="/" aria-label="Taviro AI home">
+      <header className="auth-nav">
+        <a className="brand" href="/" aria-label="Taviro AI home">
           <TaviroLogo className="auth-logo-icon" />
-          <span>
-            Taviro <strong>AI</strong>
-          </span>
+          <b>Taviro<span>AI</span></b>
         </a>
 
         <button
@@ -315,16 +293,18 @@ export default function AuthPage() {
         </button>
       </header>
 
-      <section className="auth-layout sliding-auth" data-mode={mode}>
-        <div className="auth-form-panel">
+      <section className="auth-layout" data-mode={mode}>
+        <section className="auth-brand"><div className="orb-wrap big"><TaviroOrb/><span className="orbit-label a">01 / Intelligence</span><span className="orbit-label b">02 / Possibility</span></div><div className="eyebrow"><i/> YOUR INTELLIGENT WORKSPACE</div><h1>Think beyond.<br/><em>Create without limits.</em></h1><p>One space for curious minds, better ideas and meaningful work.</p></section>
+        <div className="signin glass">
           <div className="auth-form-inner" key={mode}>
+            <div className="eyebrow"><i/> WELCOME TO TAVIRO</div>
 
 
-            <h1>
+            <h2>
               {mode === "signup"
                 ? "Create your account"
-                : "Welcome back"}
-            </h1>
+                : "Welcome back."}
+            </h2>
 
             <p className="auth-subtitle">
               {mode === "signup"
@@ -485,7 +465,7 @@ export default function AuthPage() {
               )}
 
               <button
-                className="auth-submit"
+                className="primary auth-button auth-submit"
                 type="submit"
                 disabled={loading}
               >
@@ -500,22 +480,22 @@ export default function AuthPage() {
                   </>
                 ) : (
                   <>
-                    Sign in securely <span>→</span>
+                    Enter workspace <span>↗</span>
                   </>
                 )}
               </button>
             </form>
 
             <div className="auth-social">
-              <div className="auth-social-label">or continue with</div>
-              <div className="auth-social-row">
+              <div className="divider">or continue with</div>
+              <div className="oauth">
                 {Object.entries(socialProviders).map(([key, label]) => (
                   <button type="button" key={key} className={key}
                     aria-label={"Continue with " + label}
                     title={"Continue with " + label}
                     disabled={loading || !providers?.[key]}
                     onClick={() => continueWith(key)}>
-                    <SocialIcon provider={key} />
+                    <SocialIcon provider={key} /> {label}
                   </button>
                 ))}
               </div>
@@ -549,12 +529,9 @@ export default function AuthPage() {
           </div>
         </div>
 
-        <AccountCurtain signup={mode === "signup"} />
       </section>
 
-      <p className="auth-made-by">
-        Made by <span>Harsh Raj</span>
-      </p>
+      <footer className="auth-foot"><span>Designed for the way you think.</span><span>Made by Harsh Raj · PRIVACY FIRST</span></footer>
     </main>
   );
 }

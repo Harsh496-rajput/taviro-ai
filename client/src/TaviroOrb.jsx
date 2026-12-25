@@ -1,75 +1,25 @@
 import { useEffect, useRef } from "react";
 
-// Animated 3D-lit orb drawn per pixel on a small canvas and scaled up by CSS.
-// The light follows the pointer, and the surface keeps morphing over time.
-export default function TaviroOrb({ resolution = 220, className = "" }) {
-  const ref = useRef(null);
+const points=Array.from({length:360},(_,i)=>{const y=1-2*(i+.5)/360;const a=i*2.39996323;const r=Math.sqrt(1-y*y);return [r*Math.cos(a),y,r*Math.sin(a)]});
+function orb(c,t,logo,dark){const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const dpr=Math.min(devicePixelRatio,1.5);if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}const g=c.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);const cx=w*.52,cy=h*.48,R=Math.min(w*.28,h*.34),ang=t*.38;const glow=g.createRadialGradient(cx,cy,R*.1,cx,cy,R*2.1);glow.addColorStop(0,dark?"rgba(54,157,214,.33)":"rgba(42,154,215,.22)");glow.addColorStop(.5,dark?"rgba(35,117,181,.1)":"rgba(87,171,219,.13)");glow.addColorStop(1,"transparent");g.fillStyle=glow;g.fillRect(0,0,w,h);
+const sphere=g.createRadialGradient(cx-R*.38,cy-R*.45,R*.04,cx,cy,R*1.12);
+sphere.addColorStop(0,dark?"#276985":"#c7eafa");sphere.addColorStop(.45,dark?"#153b54":"#a8d4ec");sphere.addColorStop(.85,dark?"#0b2037":"#70b3d4");sphere.addColorStop(1,dark?"#10334b":"#4b9dc7");g.save();g.globalAlpha=.72;g.fillStyle=sphere;g.beginPath();g.arc(cx,cy,R,0,Math.PI*2);g.fill();g.lineWidth=1.4;g.strokeStyle=dark?"#65d6ff55":"#348fba77";g.stroke();g.restore();
+function project(p){let [x,y,z]=p;let a=x*Math.cos(ang)-z*Math.sin(ang),b=x*Math.sin(ang)+z*Math.cos(ang),yy=y*.94-b*.34,zz=y*.34+b*.94,f=3/(3-zz);return [cx+a*R*f,cy+yy*R*f,zz,f]}
+let p=points.map(project).sort((a,b)=>a[2]-b[2]);g.lineWidth=.65;for(let i=0;i<p.length;i++){let q=p[i];if(q[2]<-.15)continue;for(let j=i+1;j<Math.min(i+14,p.length);j++){let v=p[j];if(Math.hypot(q[0]-v[0],q[1]-v[1])<R*.23){g.strokeStyle=dark?"rgba(104,218,255,.10)":"rgba(26,131,183,.17)";g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(v[0],v[1]);g.stroke()}}}
+for(let q of p){const alpha=.2+(.5*(q[2]+1)/2);g.fillStyle=dark?"rgba(124,220,255,"+alpha+")":"rgba(22,123,176,"+alpha+")";g.beginPath();g.arc(q[0],q[1],Math.max(.7,q[3]*1.05),0,Math.PI*2);g.fill()}
+for(let k=0;k<3;k++){const slope=[-.50,.62,.04][k],rot=[.15,-.45,1.12][k];g.beginPath();for(let i=0;i<=150;i++){let a=i*Math.PI*2/150;let x=Math.cos(a)*R*(1.48+k*.105),y=Math.sin(a)*R*(.39+k*.10);let xx=x*Math.cos(slope)-y*Math.sin(slope),yy=x*Math.sin(slope)+y*Math.cos(slope);if(i===0)g.moveTo(cx+xx,cy+yy);else g.lineTo(cx+xx,cy+yy)}g.strokeStyle=dark?["#73d9ff88","#50a8ef77","#a1ddff33"][k]:["#3b95c888","#166da777","#4084ab55"][k];g.lineWidth=1.1;g.stroke();const a=t*(.55+k*.12)+rot*3;let x=Math.cos(a)*R*(1.48+k*.105),y=Math.sin(a)*R*(.39+k*.10),xx=x*Math.cos(slope)-y*Math.sin(slope),yy=x*Math.sin(slope)+y*Math.cos(slope);g.shadowColor=dark?"#7eeaff":"#2484bd";g.shadowBlur=12;g.fillStyle=dark?"#c7f9ff":"#1d82bb";g.beginPath();g.arc(cx+xx,cy+yy,3,0,Math.PI*2);g.fill();g.shadowBlur=0}
+if(logo.complete&&logo.naturalWidth){const s=R*.96;g.save();g.shadowColor=dark?"#00cdff99":"#128cbd55";g.shadowBlur=17;g.drawImage(logo,cx-s/2,cy-s/2,s,s);g.restore()}
+const floor=g.createRadialGradient(cx,cy+R*1.7,0,cx,cy+R*1.7,R*1.16);floor.addColorStop(0,dark?"#56cfff22":"#1d83bb20");floor.addColorStop(1,"transparent");g.save();g.translate(cx,cy+R*1.7);g.scale(1,.15);g.translate(-cx,-(cy+R*1.7));g.fillStyle=floor;g.fillRect(cx-R*1.3,cy+R*.4,R*2.6,R*2.6);g.restore()}
 
-  useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return undefined;
-    const R = resolution;
-    canvas.width = R;
-    canvas.height = R;
-    const ctx = canvas.getContext("2d");
-    const img = ctx.createImageData(R, R);
-    const d = img.data;
-    const ptr = { x: -0.4, y: -0.5 };
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    const onMove = (e) => {
-      ptr.x = (e.clientX / window.innerWidth - 0.5) * 1.4;
-      ptr.y = (e.clientY / window.innerHeight - 0.5) * 1.4;
-    };
-    window.addEventListener("pointermove", onMove);
-
-    function draw(t) {
-      let L = [-0.5 + ptr.x * 0.8, -0.6 + ptr.y * 0.8, 0.75];
-      const ll = Math.hypot(...L);
-      L = L.map((v) => v / ll);
-      const hx = L[0], hy = L[1], hz = L[2] + 1;
-      const hn = Math.hypot(hx, hy, hz);
-      for (let j = 0; j < R; j++) {
-        for (let i = 0; i < R; i++) {
-          const X = (i / R) * 2 - 1;
-          const Y = (j / R) * 2 - 1;
-          const r2 = X * X + Y * Y;
-          const k = (j * R + i) * 4;
-          if (r2 > 1) { d[k + 3] = 0; continue; }
-          const Z = Math.sqrt(1 - r2);
-          let nx = X + 0.32 * Math.sin(2.4 * Y + t * 1.1) * Math.cos(1.7 * Z + t * 0.7);
-          let ny = Y + 0.32 * Math.sin(2.1 * X + t * 0.9 + 1.3) * Math.cos(1.9 * Z + t * 0.6);
-          let nz = Z + 0.22 * Math.sin(2.7 * X + 2.2 * Y + t);
-          const n = Math.hypot(nx, ny, nz);
-          nx /= n; ny /= n; nz /= n;
-          const df = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-          const sp = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hn), 48);
-          const fr = Math.pow(1 - nz, 2.2);
-          const a = nx * 0.55 + ny * 0.35 + t * 0.08;
-          const cr = 0.5 + 0.5 * Math.cos(6.283 * a);
-          const cg = 0.5 + 0.5 * Math.cos(6.283 * (a + 0.33));
-          const cb = 0.5 + 0.5 * Math.cos(6.283 * (a + 0.67));
-          const sh = 0.32 + 0.68 * df;
-          const sn = Math.pow(Math.sin(ny * 7 + nx * 3 + t * 0.8) * 0.5 + 0.5, 8) * 80;
-          d[k] = Math.min(255, (0.45 + 0.35 * cr) * sh * 255 + fr * 70 + sp * 255 + sn);
-          d[k + 1] = Math.min(255, (0.3 + 0.4 * cg) * sh * 255 + fr * 90 + sp * 255 + sn);
-          d[k + 2] = Math.min(255, (0.75 + 0.25 * cb) * sh * 255 + fr * 130 + sp * 255 + sn);
-          d[k + 3] = Math.min(1, (1 - Math.sqrt(r2)) * R * 0.5) * 255;
-        }
-      }
-      ctx.putImageData(img, 0, 0);
-      canvas.style.translate = `${ptr.x * 16}px ${ptr.y * 16}px`;
-    }
-
-    let raf = 0;
-    const loop = (ms) => { draw(ms / 1000); raf = requestAnimationFrame(loop); };
-    if (reduce) draw(2); else raf = requestAnimationFrame(loop);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("pointermove", onMove);
-    };
-  }, [resolution]);
-
-  return <canvas ref={ref} className={`taviro-orb ${className}`} aria-hidden="true" />;
+export default function TaviroOrb({className=""}) {
+ const ref=useRef(null);
+ useEffect(()=>{
+  const c=ref.current, logo=new Image();logo.src="/taviro-logo.png";
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let raf=0, last=0, start=performance.now();
+  const draw=(now)=>{if(now-last>33 && !document.hidden){orb(c,reduced?1:(now-start)/1000,logo,!c.closest(".light"));last=now;}raf=requestAnimationFrame(draw);};
+  raf=requestAnimationFrame(draw);
+  return ()=>cancelAnimationFrame(raf);
+ },[]);
+ return <canvas ref={ref} className={`orb ${className}`} aria-hidden="true" />;
 }

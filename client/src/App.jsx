@@ -4,9 +4,7 @@ import remarkGfm from "remark-gfm";
 import { supabase } from "../supabaseClient";
 import AuthPage from "./AuthPage";
 import { serializableChats, clearLocalChats } from "./chatStorage";
-import "./App.css";
-import "./ChatUI.css";
-import "./Effects.css";
+import DesignStudio from "./DesignStudio";
 import TaviroOrb from "./TaviroOrb";
 const API_URL = "https://taviro-ai.onrender.com/api/chat";
 const THEME_KEY = "taviro-theme";
@@ -210,13 +208,6 @@ function TaviroLogo({ className = "" }) {
     />
   );
 }
-function ClipIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9" />
-    </svg>
-  );
-}
 function MicIcon() {
   return (
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -225,33 +216,21 @@ function MicIcon() {
     </svg>
   );
 }
-const QUICK_CHIPS = [
-  { label: "Create Image", icon: "▧", prompt: "Help me create an image. Ask me what image I want." },
-  { label: "Brainstorm", icon: "✧", prompt: "Brainstorm ideas with me about: " },
-  { label: "Make a plan", icon: "▤", prompt: "Help me make a clear step-by-step plan for: " },
-];
-const MARQUEE_ROWS = [
-  QUICK_CHIPS,
-  [
-    { label: "Write an email", icon: "✉", prompt: "Help me write an email. Ask me who it is for and what I need." },
-    { label: "Explain a topic", icon: "✧", prompt: "Explain this topic in simple steps: " },
-    { label: "Debug my code", icon: "‹/›", prompt: "Help me find and fix the bug in this code: " },
-    { label: "Plan my day", icon: "▤", prompt: "Help me plan my day. Ask me about my tasks and time." },
-  ],
-  [
-    { label: "Give me ideas", icon: "✧", prompt: "Give me ten fresh ideas about: " },
-    { label: "Help me study", icon: "▤", prompt: "Help me study. Ask me the subject and my exam date." },
-    { label: "Translate a text", icon: "⇄", prompt: "Translate this text for me: " },
-    { label: "Quiz me", icon: "?", prompt: "Quiz me with 5 questions about: " },
-  ],
-];
 const TOOL_CARDS = [
-  { title: "Image Generator", tag: "Create Image", icon: "▧", text: "Create high-quality images instantly from text.", prompt: "Help me create an image. Ask me what image I want." },
-  { title: "AI Presentation", tag: "Make Slides", icon: "▤", text: "Turn ideas into engaging, professional presentations.", prompt: "Help me plan a presentation. Ask me about the topic and the audience." },
-  { title: "Dev Assistant", tag: "Generate Code", icon: "‹/›", text: "Generate clean, production ready code in seconds.", prompt: "Help me write, debug, or explain this code: " },
+ {title:"Write & create",icon:"✎",color:"blue",short:"Ideas, drafts, stories",text:"Draft emails, stories, proposals and social posts.",prompt:"Help me write a professional email about "},
+ {title:"Code & debug",icon:"</>",color:"aqua",short:"Build with confidence",text:"Explain, review and improve your code.",prompt:"Help me debug this code: "},
+ {title:"Learn & study",icon:"▤",color:"amber",short:"Break down complex topics",text:"Study plans, summaries, explanations and quizzes.",prompt:"Explain this topic in simple steps: "},
+ {title:"Image analysis",icon:"▧",color:"lilac",short:"Explore visual details",text:"Attach an image and ask about its contents.",prompt:"Help me analyze this image."},
+ {title:"Research & explore",icon:"◎",color:"aqua",short:"Research",text:"Ask for current information and sources.",prompt:"Web search: Research this topic and list sources: "},
+ {title:"Plan & brainstorm",icon:"✦",color:"blue",short:"Brainstorm",text:"Develop a plan, brainstorm ideas or outline slides.",prompt:"Help me make a step-by-step plan for "},
+ {title:"Image prompt writer",icon:"✧",color:"lilac",short:"Image prompts",text:"Write detailed prompts for image tools (text only).",prompt:"Help me write a detailed image-generation prompt for "},
+ {title:"Video & document summary",icon:"▤",color:"amber",short:"Summarize",text:"Paste text or a transcript to summarize and translate.",prompt:"Summarize these notes or this transcript: "}
 ];
 export default function App() {
   const [session, setSession] = useState(null);
+  const [view, setView] = useState("chat");
+  const [dialog, setDialog] = useState(null);
+  const [greeting] = useState(() => { const hour = new Date().getHours(); return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"; });
   const [authReady, setAuthReady] = useState(false);
   const [chats, setChats] = useState([]);
   const [chatsOwner, setChatsOwner] = useState(null);
@@ -322,6 +301,7 @@ export default function App() {
       (_event, nextSession) => {
         if (_event === "SIGNED_OUT") { requestRef.current += 1; requestAbort.current?.abort(); }
         setSession(nextSession || null);
+        if (_event === "SIGNED_IN") setTheme(localStorage.getItem(THEME_KEY) || "dark");
         setAuthReady(true);
       }
     );
@@ -392,6 +372,7 @@ export default function App() {
   function createChat() {
     setMobileSidebarOpen(false);
     requestRef.current += 1;
+    requestAbort.current?.abort();
     const chat = newChat();
     setChats((previous) => [chat, ...previous]);
     setActiveId(chat.id);
@@ -405,6 +386,7 @@ export default function App() {
   function openChat(id) {
     setMobileSidebarOpen(false);
     requestRef.current += 1;
+    requestAbort.current?.abort();
     setActiveId(id);
     setInput("");
     setSelectedImage(null);
@@ -708,6 +690,8 @@ export default function App() {
     setInput(""); setSelectedImage(null); setError("");
   }
   async function signOut() {
+    setDialog(null);
+    setProfileOpen(false);
     requestRef.current += 1;
     requestAbort.current?.abort();
     setLoading(false);
@@ -719,569 +703,90 @@ export default function App() {
     const { error: signOutError } = await supabase.auth.signOut();
     if (signOutError) setError(signOutError.message);
   }
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape") { setDialog(null); setProfileOpen(false); setAttachmentMenuOpen(false); setMobileSidebarOpen(false); } };
+    window.addEventListener("keydown",onKey);
+    return () => window.removeEventListener("keydown",onKey);
+  }, []);
+  useEffect(() => { if (viewportRef.current) viewportRef.current.scrollTop = 0; }, [view]);
   if (!authReady) {
     return <div className="boot-screen">Taviro is loading...</div>;
   }
   if (!session) return <AuthPage />;
+  const firstName = String(accountName).trim().split(/\s+/)[0] || "there";
+  const currentView = view === "chat" ? (messages.length ? "chat" : "home") : view;
+  const navTitle = { home: "Overview", chat: "Conversation", tools: "Explore tools", history: "Chat history", studio: "Design studio" }[currentView];
+  const applyPrompt = (prompt) => { setView("chat"); setInput(prompt); setMobileSidebarOpen(false); requestAnimationFrame(() => inputRef.current?.focus()); };
+  const switchTheme = () => setTheme(current => current === "light" ? "dark" : "light");
+  const openSettings = () => {setDialog("settings"); setMobileSidebarOpen(false)};
+  const exportChat = () => {
+    const text = messages.map(m => (m.role === "user" ? "You" : "Taviro AI") + "\n" + m.content).join("\n\n");
+    if (!text) return;
+    const url = URL.createObjectURL(new Blob([text], {type:"text/plain;charset=utf-8"}));
+    const a = document.createElement("a"); a.href=url; a.download=(activeChat?.title || "Taviro-chat").replace(/[^a-z0-9_-]/gi,"-")+".txt"; a.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
+  const stopReply = () => {requestRef.current += 1; requestAbort.current?.abort(); setLoading(false)};
   return (
-    <div className={`app-shell taviro-ui theme-${theme}`}>
-      {mobileSidebarOpen && (
-        <button
-          type="button"
-          className="sidebar-backdrop"
-          aria-label="Close chat history"
-          onClick={() => setMobileSidebarOpen(false)}
-        />
-      )}
-      <aside
-        className={`sidebar ${sidebarCollapsed ? "sidebar-collapsed" : ""} ${
-          mobileSidebarOpen ? "sidebar-mobile-open" : ""
-        }`}
-      >
-        <div className="sidebar-brand">
-          <TaviroLogo className="brand-mark" />
-          <strong>Taviro</strong>
-        </div>
-        <button className="new-chat-button" onClick={createChat}>
-          <span aria-hidden="true">＋</span> New chat
-        </button>
-        <p className="history-heading">Chats</p>
-        <input
-          className="history-search"
-          type="search"
-          placeholder="Search your chats..."
-          value={historySearch}
-          onChange={(event) => setHistorySearch(event.target.value)}
-          aria-label="Search chat history"
-        />
-        <div className="history-list">
-          {filteredChats.map((chat) => (
-            <div
-              key={chat.id}
-              className={`history-item ${
-                activeId === chat.id ? "history-item-active" : ""
-              }`}
-            >
-              <button
-                type="button"
-                className="history-select"
-                onClick={() => openChat(chat.id)}
-                title={chat.title}
-              >
-                <span className="history-title">{chat.title}</span>
-              </button>
-              <button
-                type="button"
-                className="history-delete"
-                title="Delete chat"
-                aria-label={`Delete ${chat.title}`}
-                onClick={(event) => removeChat(event, chat.id)}
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="sidebar-bottom">
-          <button type="button" className="theme-toggle" disabled={loading} onClick={togglePrivateMode}>
-            {privateMode ? "Temporary chat: on" : "Start temporary chat"}
-          </button>
-          <button type="button" className="theme-toggle" onClick={clearHistory}>Clear chats on this device</button>
-          <details className="privacy-note"><summary>Privacy</summary>
-            <p>Messages and images are sent to our server and AI providers (OpenRouter and the selected model; web searches may use Exa). Voice input may use your browser's speech service.</p>
-            <p>Saved chats stay in this browser. Images are not saved to history. Temporary chats are not saved. Signing out clears this account's local chats. Local deletion does not delete provider records. Avoid sensitive information.</p>
-          </details>
-          <button
-            type="button"
-            className="theme-toggle"
-            onClick={() => {
-              setProfileMessage("");
-              setProfileOpen(true);
-            }}
-          >
-            👤 My Profile
-          </button>
-          <button
-            className="theme-toggle"
-            onClick={() =>
-              setTheme((current) => (current === "light" ? "dark" : "light"))
-            }
-          >
-            {theme === "light" ? "☾ Dark mode" : "☀ Light mode"}
-          </button>
-          <div className="account-info">
-            <span className="avatar">
-              {(user?.email || "U")[0].toUpperCase()}
-            </span>
-            <span className="account-email" title={user?.email || ""}>
-              {user?.email || "Signed in"}
-            </span>
-          </div>
-          <button className="theme-toggle" onClick={signOut}>
-            Sign out & clear local chats
-          </button>
+    <div className={`app ${theme === "light" ? "light" : ""} ${sidebarCollapsed ? "collapsed" : ""} ${privateMode ? "temp" : ""}`}>
+      <aside className={`sidebar ${mobileSidebarOpen ? "open" : ""}`} aria-label="Workspace navigation">
+        <div className="brand"><TaviroLogo/><b>Taviro<span>AI</span></b><button type="button" className="icon sideclose" aria-label="Close navigation" onClick={()=>setMobileSidebarOpen(false)}>×</button></div>
+        <button type="button" className="new primary" onClick={()=>{createChat();setView("chat")}}><span>＋</span> New conversation</button>
+        <div className="search"><span aria-hidden="true">⌕</span><input type="search" placeholder="Search conversations" value={historySearch} onChange={e=>{setHistorySearch(e.target.value);setView("history")}} aria-label="Search chat history"/></div>
+        <div className="eyebrow nav-label">WORKSPACE</div>
+        <nav>
+          <button className={currentView==="home"||currentView==="chat"?"selected":""} onClick={()=>{setView("chat");setMobileSidebarOpen(false)}}><span>⌂</span> Overview</button>
+          <button className={currentView==="tools"?"selected":""} onClick={()=>{setView("tools");setMobileSidebarOpen(false)}}><span>◈</span> Explore tools <b>08</b></button>
+          <button className={currentView==="studio"?"selected":""} onClick={()=>{setView("studio");setMobileSidebarOpen(false)}}><span>▧</span> Design studio <b>FREE</b></button>
+          <button className={currentView==="history"?"selected":""} onClick={()=>{setView("history");setMobileSidebarOpen(false)}}><span>◷</span> Chat history</button>
+        </nav>
+        <div className="eyebrow nav-label">RECENT CHATS</div>
+        <div className="recent-list">{filteredChats.map(chat=><div key={chat.id} className={`recent-row ${activeId===chat.id?"active-recent":""}`}><button type="button" className="history-item" onClick={()=>{openChat(chat.id);setView("chat")}} title={chat.title}><span>◇</span><span className="recent-title">{chat.title}</span></button><button className="delete-chat" aria-label={`Delete ${chat.title}`} onClick={e=>removeChat(e,chat.id)}>×</button></div>)}</div>
+        <div className="sidebottom">
+          <button className="side-action" disabled={loading} onClick={()=>{togglePrivateMode();setView("chat");setMobileSidebarOpen(false)}}><span>◌</span><div>Temporary chat<small>{privateMode?"On · not saved":"Not saved locally"}</small></div><i className="switch"/></button>
+          <button className="side-action" onClick={openSettings}><span>⚙</span> Settings & privacy</button>
+          <div className="profile"><div className="avatar">{firstName.slice(0,2).toUpperCase()}</div><div className="profile-name"><b>{accountName}</b><small>Personal workspace</small></div><button aria-label="My profile" className="icon" onClick={()=>{setProfileMessage("");setProfileOpen(true);setMobileSidebarOpen(false)}}>···</button></div>
         </div>
       </aside>
-      <main className="main-panel">
-        <header className="topbar">
-          <button
-            type="button"
-            className="sidebar-toggle"
-            onClick={() => {
-              if (window.matchMedia("(max-width: 760px)").matches) {
-                setMobileSidebarOpen((open) => !open);
-              } else {
-                setSidebarCollapsed((collapsed) => !collapsed);
-              }
-            }}
-            aria-label="Toggle chat history"
-            title="Show or hide chat history"
-          >
-            ☰
-          </button>
-          <div className="topbar-search">
-            <span aria-hidden="true">⌕</span>
-            <input
-              type="search"
-              aria-label="Search chats and prompts"
-              placeholder="Search chats, prompts, or anything..."
-              value={historySearch}
-              onChange={(event) => setHistorySearch(event.target.value)}
-            />
-          </div>
-          <div className="topbar-brand">
-            <TaviroLogo className="brand-mark topbar-mark" />
-            <strong>Taviro<span className="brand-ai">-ai</span></strong>
-          </div>
-          <div className="topbar-actions">
-            <button type="button" className="model-pill" title="Selected AI model">
-              <span className="model-spark">✦</span> Taviro AI <span aria-hidden="true">⌄</span>
-            </button>
-            <button
-              type="button"
-              className="top-icon-button"
-              aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-              title="Change theme"
-              onClick={() => setTheme((current) => (current === "light" ? "dark" : "light"))}
-            >{theme === "light" ? "☾" : "☀"}</button>
-            <span className="status-label"><span className="status-dot" /> Online</span>
-          </div>
-        </header>
-        <section
-          className={`chat-stage ${messages.length === 0 ? "chat-stage-empty" : ""}`}
-        >
-          <div className="messages-viewport" ref={viewportRef}>
-            {messages.length === 0 ? (
-              <div className="welcome-screen">
-                <TaviroOrb />
-                <h1>
-                  {"Ready to Create Something New?".split(" ").map((word, index) => (
-                    <span key={word + index}>
-                      <span
-                        className="tv-word"
-                        style={{ animationDelay: `${0.12 + index * 0.09}s` }}
-                      >
-                        {word}
-                      </span>{" "}
-                    </span>
-                  ))}
-                </h1>
+      <button className={`shade ${mobileSidebarOpen?"open":""}`} aria-label="Close navigation" onClick={()=>setMobileSidebarOpen(false)}/>
+      <main className="main">
+        <header><div className="head-left"><button className="icon" aria-label="Toggle navigation" onClick={()=>window.matchMedia("(max-width:760px)").matches?setMobileSidebarOpen(v=>!v):setSidebarCollapsed(v=>!v)}>☰</button><span className="crumb">Workspace <b>/</b> <strong>{navTitle}</strong></span></div><div className="head-right"><span className="status"><i/> {privateMode?"TEMPORARY":"TAVIRO WORKSPACE"}</span><button aria-label="Switch theme" className="icon" onClick={switchTheme}>{theme==="light"?"☾":"☼"}</button><button className="model" onClick={()=>setDialog("model")}>✦ Taviro AI <span>⌄</span></button></div></header>
+        <div className="body" ref={viewportRef}>
+          {currentView==="home" && <section className="screen active">
+            <div className="hero"><div className="hero-copy"><div className="eyebrow"><i/> A NEW DIMENSION OF AI</div><h1>{greeting},<br/><em>{firstName}.</em></h1><p>What would you like to explore today? Turn a thought into something extraordinary.</p><div className="hero-meta"><span>✦</span> Your space to think, learn and build.</div></div><div className="orb-wrap"><TaviroOrb/><div className="orb-caption">TAVIRO / INTELLIGENCE CORE</div></div></div>
+            <div className="quick-head"><div><div className="eyebrow muted">START WITH AN IDEA</div><h2>Find your flow.</h2></div><button className="text-button" onClick={()=>setView("tools")}>Explore all tools ↗</button></div>
+            <div className="cards">{TOOL_CARDS.slice(0,4).map(card=><button key={card.title} className="card" onClick={()=>applyPrompt(card.prompt)}><div className={`tile ${card.color}`}>{card.icon}</div><span className="arrow">↗</span><b>{card.title}</b><small>{card.short}</small></button>)}</div>
+          </section>}
+          {currentView==="chat" && <section className="screen active">
+            <div className="chat-title"><div className="eyebrow"><i/> {privateMode?"TEMPORARY CONVERSATION":"CONVERSATION"}</div><div className="chat-title-row"><h2>{activeChat?.title || "New conversation"}</h2><button className="text-button" onClick={exportChat} disabled={!messages.length}>↓ Export chat</button></div></div>
+            <div>{messages.map(message=> message.role==="user"?<article key={message.id} className="msg user">{message.imagePreview&&<img className="message-image" src={message.imagePreview} alt="Uploaded image"/>}<div className="user-text">{message.content}</div></article>:<article key={message.id} className="msg answer"><TaviroLogo className="aiimg"/><div className="answer-content"><small>TAVIRO AI</small><MessageMarkdown content={message.content}/><div className="response-actions"><CopyButton text={message.content}/><button onClick={()=>speakReply(message)}>{speakingId===message.id?"⏹ Stop":"◖ Listen"}</button></div></div></article>)}
+            {loading&&<div className="msg answer"><TaviroLogo className="aiimg"/><div className="answer-content"><small>TAVIRO AI</small><p className="thinking">Preparing a response<span>…</span></p></div></div>}</div>
+          </section>}
+          {currentView==="tools" && <section className="screen active"><div className="section-head"><div className="eyebrow"><i/> TAVIRO STUDIO</div><h1>Make ideas <em>move.</em></h1><p>Purpose-built starting points for your everyday tasks.</p></div><div className="toolgrid">{TOOL_CARDS.map(card=><button className="card" key={card.title} onClick={()=>applyPrompt(card.prompt)}><div className={`tile ${card.color}`}>{card.icon}</div><span className="arrow">↗</span><b>{card.title}</b><small>{card.text}</small></button>)}</div><div className="notice">These are guided chat tools. Image prompt writing and presentation outlines use the existing chat model; actual image generation and slide export are not connected.</div></section>}
+          {currentView==="history" && <section className="screen active"><div className="section-head"><div className="eyebrow"><i/> YOUR LIBRARY</div><h1>Pick up where <em>you left off.</em></h1><p>Search, reopen and manage conversations stored on this device.</p></div><div className="search history-search-main"><span>⌕</span><input aria-label="Filter conversations" value={historySearch} onChange={e=>setHistorySearch(e.target.value)} placeholder="Filter conversations"/></div>{filteredChats.length?filteredChats.map(chat=><div key={chat.id} className="history-row"><span>◇</span><button onClick={()=>{openChat(chat.id);setView("chat")}}><b>{chat.title}</b><small>{chat.messages.length} messages · {new Date(chat.updatedAt).toLocaleDateString()}</small></button><button className="icon" aria-label={`Delete ${chat.title}`} onClick={e=>removeChat(e,chat.id)}>×</button></div>):<p>No matching conversations.</p>}</section>}
+          {currentView==="studio"&&<DesignStudio/>}
+        </div>
+        {currentView!=="studio"&&<div className="compose-area">
+          {error&&<div className="notice error" role="alert"><span>{error}</span><button onClick={()=>setError("")} aria-label="Dismiss error">×</button></div>}
+          {selectedImage&&<div className="attach-chip"><img src={selectedImage.dataUrl} alt="Selected image preview"/><span>{selectedImage.name}</span><button onClick={()=>setSelectedImage(null)} aria-label="Remove image">×</button></div>}
+          {imageBusy&&<div className="notice">Preparing image…</div>}
+          <form className="composer" onSubmit={e=>{setView("chat");sendMessage(e)}}>
+            <input type="file" ref={galleryInputRef} accept="image/*" hidden onChange={chooseImage}/><input type="file" ref={cameraInputRef} accept="image/*" capture="environment" hidden onChange={chooseImage}/>
+            <textarea ref={inputRef} value={input} onChange={e=>setInput(e.target.value)} aria-label="Message Taviro" rows={2} placeholder="Ask anything. Think out loud." onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();setView("chat");sendMessage(e)}}}/>
+            <div className="compose-actions"><div className="composer-left">
+              <div className="attachment-wrap"><button type="button" className="icon" aria-label="Open attachment options" disabled={loading||imageBusy} onClick={()=>setAttachmentMenuOpen(v=>!v)}>＋</button>
+                {attachmentMenuOpen&&<div className="attachment-menu"><button type="button" onClick={()=>{setAttachmentMenuOpen(false);galleryInputRef.current?.click()}}>▧ Gallery</button><button type="button" onClick={()=>{setAttachmentMenuOpen(false);cameraInputRef.current?.click()}}>◉ Camera</button><label>Voice language<select value={voiceLanguage} onChange={e=>setVoiceLanguage(e.target.value)}><option value="hi-IN">Hindi</option><option value="en-IN">English (India)</option><option value="en-US">English (US)</option></select></label></div>}
               </div>
-            ) : (
-              <div className="message-list">
-                {messages.map((message) => (
-                  <article
-                    key={message.id}
-                    className={`message-row message-${message.role}`}
-                  >
-                    <div className="message-avatar">
-                      {message.role === "assistant" ? "T." : "You"}
-                    </div>
-                    <div className="message-body">
-                      <div className="message-heading">
-                        <strong className="message-author">
-                          {message.role === "assistant" ? "Taviro" : "You"}
-                        </strong>
-                        {message.role === "assistant" && (
-                          <div className="taviro-message-actions">
-                            <button
-                              type="button"
-                              className="taviro-voice-button"
-                              onClick={() => speakReply(message)}
-                              title={
-                                speakingId === message.id
-                                  ? "Stop speaking"
-                                  : "Read answer aloud"
-                              }
-                              aria-label={
-                                speakingId === message.id
-                                  ? "Stop speaking"
-                                  : "Read answer aloud"
-                              }
-                            >
-                              {speakingId === message.id ? "⏹ Stop" : "🔊 Listen"}
-                            </button>
-                            <CopyButton
-                              text={message.content}
-                              label="Copy text"
-                              className="taviro-answer-copy"
-                            />
-                          </div>
-                        )}
-                      </div>
-                      <div className="message-content">
-                        {message.imagePreview && (
-                          <img
-                            className="taviro-message-image"
-                            src={message.imagePreview}
-                            alt="Uploaded by user"
-                          />
-                        )}
-                        {message.role === "assistant" ? (
-                          <MessageMarkdown content={message.content} />
-                        ) : (
-                          <div className="taviro-user-text">
-                            {message.content}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                ))}
-                {loading && (
-                  <div className="message-row message-assistant">
-                    <div className="message-avatar">T.</div>
-                    <div className="message-body">
-                      <strong className="message-author">Taviro</strong>
-                      <div className="taviro-thinking">
-                        <span />
-                        <span />
-                        <span />
-                        <span className="thinking-label">Thinking...</span>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-          <div className="composer-wrap">
-            {messages.length === 0 && (
-              <div className="welcome-chips">
-                {MARQUEE_ROWS.map((row, rowIndex) => (
-                  <div
-                    className={`tv-row ${rowIndex === 1 ? "tv-row-rev" : ""}`}
-                    key={rowIndex}
-                    style={rowIndex === 2 ? { animationDuration: "46s" } : undefined}
-                  >
-                    {[...row, ...row, ...row, ...row].map((chip, chipIndex) => (
-                      <button
-                        type="button"
-                        className="welcome-chip"
-                        key={chip.label + chipIndex}
-                        aria-hidden={chipIndex >= row.length ? "true" : undefined}
-                        tabIndex={chipIndex >= row.length ? -1 : undefined}
-                        onClick={() => {
-                          setInput(chip.prompt);
-                          inputRef.current?.focus();
-                        }}
-                      >
-                        {chip.label} <span aria-hidden="true">{chip.icon}</span>
-                      </button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-            {error && (
-              <div className="inline-error" role="alert">
-                <span>{error}</span>
-                <button
-                  type="button"
-                  aria-label="Dismiss error"
-                  onClick={() => setError("")}
-                >
-                  ×
-                </button>
-              </div>
-            )}
-            {selectedImage && (
-              <div className="taviro-image-preview">
-                <img
-                  src={selectedImage.dataUrl}
-                  alt="Selected image preview"
-                />
-                <div className="taviro-image-preview-info">
-                  <strong>Image ready</strong>
-                  <span>{selectedImage.name}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedImage(null)}
-                  aria-label="Remove selected image"
-                  title="Remove image"
-                >
-                  ×
-                </button>
-              </div>
-            )}
-            {imageBusy && (
-              <div className="taviro-image-processing">
-                Preparing image…
-              </div>
-            )}
-            <form className="composer" onSubmit={sendMessage}>
-              <input
-                ref={galleryInputRef}
-                type="file"
-                accept="image/*"
-                className="taviro-hidden-file-input"
-                onChange={chooseImage}
-                tabIndex={-1}
-                aria-label="Choose an image from gallery"
-              />
-              <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                className="taviro-hidden-file-input"
-                onChange={chooseImage}
-                tabIndex={-1}
-                aria-label="Take a photo with camera"
-              />
-              <div className="taviro-attachment-menu-wrap">
-                <button
-                  type="button"
-                  className="taviro-plus-button"
-                  title="More options"
-                  aria-label="Open attachment options"
-                  aria-haspopup="menu"
-                  aria-expanded={attachmentMenuOpen}
-                  disabled={loading || imageBusy}
-                  onClick={() => setAttachmentMenuOpen((open) => !open)}
-                >
-                  <ClipIcon />
-                </button>
-                {attachmentMenuOpen && (
-                  <div className="taviro-attachment-menu" role="menu" aria-label="Attachment options">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAttachmentMenuOpen(false);
-                        galleryInputRef.current?.click();
-                      }}
-                    >
-                      <span aria-hidden="true">🖼️</span> Gallery
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setAttachmentMenuOpen(false);
-                        cameraInputRef.current?.click();
-                      }}
-                    >
-                      <span aria-hidden="true">📷</span> Camera
-                    </button>
-                    <div className="taviro-attachment-language">
-                      <label htmlFor="taviro-composer-language">Voice language</label>
-                      <select
-                        id="taviro-composer-language"
-                        value={voiceLanguage}
-                        onChange={(event) => setVoiceLanguage(event.target.value)}
-                        aria-label="Voice language"
-                      >
-                        <option value="hi-IN">हिंदी</option>
-                        <option value="en-IN">English (India)</option>
-                        <option value="en-US">English (US)</option>
-                      </select>
-                    </div>
-                  </div>
-                )}
-              </div>
-              <textarea
-                ref={inputRef}
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
-                    event.preventDefault();
-                    sendMessage(event);
-                  }
-                }}
-                placeholder="Ask Anything..."
-                rows={1}
-                aria-label="Message Taviro"
-              />
-
-              <button
-                type="button"
-                className={`taviro-mic-button ${
-                  isListening ? "taviro-mic-active" : ""
-                }`}
-                onClick={startVoiceInput}
-                disabled={loading || imageBusy}
-                title={isListening ? "Stop listening" : "Speak your message"}
-                aria-label={
-                  isListening ? "Stop voice input" : "Start voice input"
-                }
-              >
-                {isListening ? "⏹" : <MicIcon />}
-              </button>
-              <button
-                className="send-button"
-                type="submit"
-                disabled={
-                  (!input.trim() && !selectedImage) || loading || imageBusy
-                }
-                aria-label="Send message"
-                title="Send message"
-              >
-                ↑
-              </button>
-            </form>
-            {isListening && (
-              <p className="taviro-listening-status">
-                🔴 Listening… bolo, phir mic button dabakar stop karo.
-              </p>
-            )}
-            {messages.length === 0 ? (
-              <div className="tool-cards">
-                {TOOL_CARDS.map((card) => (
-                  <button
-                    type="button"
-                    className="tool-card"
-                    key={card.title}
-                    onClick={() => {
-                      setInput(card.prompt);
-                      inputRef.current?.focus();
-                    }}
-                  >
-                    <span className="tool-card-top">
-                      <span className="tool-card-icon" aria-hidden="true">{card.icon}</span>
-                      <span className="tool-card-tag">{card.tag}</span>
-                    </span>
-                    <b>{card.title}</b>
-                    <small>{card.text}</small>
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <p className="composer-note">
-                Taviro can make mistakes. Check important information.
-              </p>
-            )}
-          </div>
-        </section>
+              <button type="button" className="tool-pill" onClick={()=>{setInput(v=>/^web search:/i.test(v)?v:"Web search: "+v);inputRef.current?.focus()}}>◎ Web search</button>
+              <button type="button" className={`icon ${isListening?"listening":""}`} title="Voice input" aria-label={isListening?"Stop voice input":"Start voice input"} disabled={loading||imageBusy} onClick={startVoiceInput}>{isListening?"⏹":<MicIcon/>}</button>
+              {privateMode&&<span className="temp-label">Temporary</span>}
+            </div>{loading?<button className="send" type="button" aria-label="Stop response" onClick={stopReply}>■</button>:<button className="send" aria-label="Send message" disabled={(!input.trim()&&!selectedImage)||imageBusy} type="submit">↑</button>}</div>
+          </form><div className="fineprint">{isListening?"Listening… speak, then tap the microphone to stop.":"Taviro AI may make mistakes. Verify important information."} <span>· Made by Harsh Raj</span></div>
+        </div>}
       </main>
-      <aside className="right-rail" aria-label="AI tools and popular prompts">
-        <section className="rail-card">
-          <div className="rail-heading"><span>✣ AI Tools</span><button type="button" onClick={() => setInput("Help me explore the tools available in Taviro AI.")}>See all</button></div>
-          <button type="button" className="rail-tool" onClick={() => setInput("Help me create an image. Ask me what image I want.")}><span className="rail-icon icon-blue">▧</span><span><b>Image Generator</b><small>Create stunning images</small></span></button>
-          <button type="button" className="rail-tool" onClick={() => setInput("Help me analyze a document. I will attach the file or paste its contents.")}><span className="rail-icon icon-red">▤</span><span><b>Document Analyzer</b><small>Summarize and analyze files</small></span></button>
-          <button type="button" className="rail-tool" onClick={() => setInput("Search the web for the latest information about: ")}><span className="rail-icon icon-purple">⌕</span><span><b>Web Search</b><small>Explore current information</small></span></button>
-          <button type="button" className="rail-tool" onClick={() => setInput("Summarize this YouTube video: ")}><span className="rail-icon icon-red">▶</span><span><b>YouTube Summary</b><small>Summarize video content</small></span></button>
-          <button type="button" className="rail-tool" onClick={() => setInput("Help me write, debug, or explain this code: ")}><span className="rail-icon icon-cyan">‹/›</span><span><b>Code Helper</b><small>Write, debug and explain</small></span></button>
-        </section>
-        <section className="rail-card prompts-card">
-          <div className="rail-heading"><span>▣ Popular Prompts</span><button type="button" onClick={() => setInput("Suggest useful prompts for study, coding, and productivity.")}>See all</button></div>
-          <button type="button" className="rail-prompt" onClick={() => setInput("Explain a difficult topic in simple words with examples.")}><span className="rail-icon icon-purple">✧</span><span><b>Explain a topic</b><small>Make it simple and easy</small></span></button>
-          <button type="button" className="rail-prompt" onClick={() => setInput("Create a realistic study plan for my upcoming exams.")}><span className="rail-icon icon-green">▦</span><span><b>Create a study plan</b><small>Plan your learning</small></span></button>
-          <button type="button" className="rail-prompt" onClick={() => setInput("Draft a professional email about: ")}><span className="rail-icon icon-amber">✉</span><span><b>Write an email</b><small>Professional email format</small></span></button>
-          <button type="button" className="rail-prompt" onClick={() => setInput("Give me practical mini-project ideas for a CSE student.")}><span className="rail-icon icon-purple">✣</span><span><b>Generate project ideas</b><small>Unique and practical ideas</small></span></button>
-        </section>
-      </aside>
-      <div className="made-by-credit">
-        Made by <span>Harsh Raj</span> ✦
-      </div>
-      {profileOpen && (
-        <div
-          className="taviro-profile-overlay"
-          onClick={() => setProfileOpen(false)}
-        >
-          <section
-            className="taviro-profile-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="taviro-profile-title"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="taviro-profile-heading">
-              <div>
-                <span className="taviro-profile-kicker">YOUR ACCOUNT</span>
-                <h2 id="taviro-profile-title">My Profile</h2>
-                <p>Manage your Taviro account details.</p>
-              </div>
-              <button
-                type="button"
-                className="taviro-profile-close"
-                aria-label="Close profile"
-                onClick={() => setProfileOpen(false)}
-              >
-                ×
-              </button>
-            </div>
-            <div className="taviro-profile-avatar">
-              {accountName.charAt(0).toUpperCase()}
-            </div>
-            <form className="taviro-profile-form" onSubmit={saveProfile}>
-              <label htmlFor="taviro-display-name">Display name</label>
-              <input
-                id="taviro-display-name"
-                value={displayName}
-                onChange={(event) => setDisplayName(event.target.value)}
-                placeholder="Enter your name"
-                maxLength={60}
-                required
-              />
-              <label htmlFor="taviro-profile-email">Email address</label>
-              <input
-                id="taviro-profile-email"
-                value={user?.email || ""}
-                readOnly
-              />
-              <label>User ID</label>
-              <div className="taviro-profile-id">
-                <span>{user?.id || "Unavailable"}</span>
-                <CopyButton text={user?.id || ""} label="Copy ID" />
-              </div>
-              <label>Account created</label>
-              <div className="taviro-profile-detail">
-                {user?.created_at
-                  ? new Date(user.created_at).toLocaleDateString(undefined, {
-                      day: "numeric",
-                      month: "long",
-                      year: "numeric",
-                    })
-                  : "Not available"}
-              </div>
-              {profileMessage && (
-                <p className="taviro-profile-message" role="status">
-                  {profileMessage}
-                </p>
-              )}
-              <div className="taviro-profile-actions">
-                <button
-                  type="button"
-                  className="taviro-profile-cancel"
-                  onClick={() => setProfileOpen(false)}
-                >
-                  Close
-                </button>
-                <button
-                  type="submit"
-                  className="taviro-profile-save"
-                  disabled={profileSaving}
-                >
-                  {profileSaving ? "Saving..." : "Save changes"}
-                </button>
-              </div>
-            </form>
-          </section>
-        </div>
-      )}
+      {dialog&&<div className="modal" onClick={()=>setDialog(null)}><section className="dialog glass" role="dialog" aria-modal="true" aria-labelledby="workspace-dialog" onClick={e=>e.stopPropagation()}><div className="dialog-top"><div><div className="eyebrow"><i/> TAVIRO WORKSPACE</div><h2 id="workspace-dialog">{dialog==="settings"?"Settings & privacy":"AI model & modes"}</h2></div><button className="icon" aria-label="Close dialog" onClick={()=>setDialog(null)}>×</button></div>
+        {dialog==="settings"?<><div className="dialog-row"><div><b>Appearance</b><small>Light and dark themes</small></div><button onClick={switchTheme}>Switch theme</button></div><div className="dialog-row"><div><b>Voice language</b><small>Speech input and playback</small></div><select aria-label="Voice language" value={voiceLanguage} onChange={e=>setVoiceLanguage(e.target.value)}><option value="hi-IN">Hindi</option><option value="en-IN">English (India)</option><option value="en-US">English (US)</option></select></div><div className="dialog-row"><div><b>Chat data</b><small>Saved on this device</small></div><button onClick={clearHistory}>Clear chats</button></div><div className="dialog-row"><div><b>My profile</b><small>Account details</small></div><button onClick={()=>{setDialog(null);setProfileMessage("");setProfileOpen(true)}}>Manage</button></div><p>Messages and images are sent to our server and AI providers (OpenRouter and the selected model; web searches may use Exa). Voice input may use your browser's speech service.</p><p>Saved chats stay in this browser. Images are not saved to history. Temporary chats are not saved. Signing out clears this account's local chats. Local deletion does not delete provider records. Avoid sensitive information.</p><button className="primary" onClick={signOut}>Sign out & clear local chats</button></>:<><div className="dialog-row"><div><b>✦ Taviro AI</b><small>Configured OpenRouter model</small></div><span>✓</span></div><p>The original server-side model remains configured. Web search is available through the existing backend; image generation is not enabled. Use the free, offline design studio for custom posters.</p></>}
+      </section></div>}
+      {profileOpen&&<div className="modal" onClick={()=>setProfileOpen(false)}><section role="dialog" aria-modal="true" aria-labelledby="profile-title" className="dialog glass" onClick={e=>e.stopPropagation()}><div className="dialog-top"><div><span className="eyebrow"><i/> YOUR ACCOUNT</span><h2 id="profile-title">My profile</h2></div><button className="icon" aria-label="Close profile" onClick={()=>setProfileOpen(false)}>×</button></div><form className="profile-form" onSubmit={saveProfile}><label>Display name<input value={displayName} onChange={e=>setDisplayName(e.target.value)} maxLength={60} required/></label><label>Email address<input value={user?.email||""} readOnly/></label><label>User ID</label><div className="profile-id"><span>{user?.id||"Unavailable"}</span><CopyButton text={user?.id||""} label="Copy ID"/></div><label>Account created</label><p>{user?.created_at?new Date(user.created_at).toLocaleDateString():"Not available"}</p>{profileMessage&&<p role="status">{profileMessage}</p>}<button className="primary" disabled={profileSaving} type="submit">{profileSaving?"Saving…":"Save changes"}</button></form></section></div>}
     </div>
   );
 }
