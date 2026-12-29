@@ -13,3 +13,8 @@ test('local deletion only touches the selected account history',()=>{
  clearLocalChats({removeItem:key=>values.delete(key)},'a');
  assert.equal(values.has('a'),false);assert.equal(values.get('b'),'other');assert.equal(values.get('theme'),'dark');
 });
+
+test('malformed stored messages do not discard valid history',()=>{
+ const saved=serializableChats([{messages:[null,{role:'user',content:'hello'}]}]);
+ assert.deepEqual(saved[0].messages,[{role:'user',content:'hello'}]);
+});
